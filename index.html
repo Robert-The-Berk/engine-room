@@ -157,6 +157,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
           <li>Too little power and the ship takes damage. Watch the ship to see it happen.</li>
           <li>Fresh fuel rods and coolant are in Storage, across the corridor. Swap them at the reactor before they run dry.</li>
           <li>Take the guns in the Weapons room to shoot down fighters, drones and torpedoes yourself; kills cut the power an alert needs.</li>
+          <li>Take the helm on the Bridge to fly the course through maneuvers, gravity wells and asteroid fields.</li>
           <li>Injured crew wait in the Med bay. Treat them before they're lost; while they're hurt, their part of the ship works worse.</li>
           <li>Halfway through, an enemy fleet attacks. At the end, the jump drive needs full engine power to charge.</li>
           <li>Damaged ship parts come down the cargo lift in Engineering. Fix them in the repair bay while the reactor has power to spare.</li>
@@ -209,7 +210,8 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <summary>Engineer's manual</summary>
     <ul>
       <li><b>Power panel.</b> Set power for Shields, Weapons, Life support, Engines and Repair from anywhere on the ship. Pick a system (click it or press <kbd>1</kbd>–<kbd>5</kbd>), then <kbd>Q</kbd>/<kbd>E</kbd> or the − / + buttons; <kbd>R</kbd> matches the load. The bar is what the system gets and the white mark is what it needs right now.</li>
-      <li><b>The deck.</b> Engineering (reactor, breakers, repair bay, cargo lift) opens onto the corridor, which leads to Storage, the Med bay, the Bridge and Weapons. Walk through a door, or click a room on the deck map and you'll walk there. The Bridge runs on autopilot for now; its manual station comes in a later update.</li>
+      <li><b>The deck.</b> Engineering (reactor, breakers, repair bay, cargo lift) opens onto the corridor, which leads to Storage, the Med bay, the Bridge and Weapons. Walk through a door, or click a room on the deck map and you'll walk there. Every room except the corridor now has something to do.</li>
+      <li><b>Helm</b> (Bridge). Press <kbd>Space</kbd> at the helm to take it; <kbd>W</kbd>/<kbd>S</kbd> (or the mouse, or dragging on a touch screen) moves the ship up and down on the external camera, and <kbd>X</kbd> leaves. During evasive maneuvers, gravity wells and asteroid fields a course band snakes across the camera: while the ship is inside it, that alert's extra engine demand is halved, and holding it for 8 s (10 s for asteroids) ends the alert early. Asteroids that reach the hull now damage it unless shields are up, and you can steer around them. Unmanned, the autopilot just holds the centre line.</li>
       <li><b>Med bay.</b> Five crew keep the ship running: Okafor (pilot), Reyes (gunner), Lindqvist (damage control), Tanaka (sensors) and Patel (engineer's mate). Hull hits, sustained damage, thin air when life support runs short, and the fleet's waves can injure them. While someone is hurt their post suffers: engines need 3 MW more, the auto-turret aims worse, hull repairs halve, alerts give 3 s less warning, or breakers trip after 2.5 s. Patients lie in the four beds with a condition bar that falls over about a minute (faster when life support is short). Stand at a bed and press <kbd>Space</kbd> to treat; it takes 3 s per step (burns and fractures need two) and pauses if you walk away. Good life support speeds treatment. Treated crew rest for 12 s, then go back to their posts. If a patient's condition reaches zero, they are lost for the rest of the shift.</li>
       <li><b>Gunnery</b> (Weapons room). Press <kbd>Space</kbd> at the station to take the guns: the external camera becomes your sight. Aim with the mouse (or <kbd>WASD</kbd>) and click or press <kbd>Space</kbd> to fire; tap to fire on a touch screen; <kbd>X</kbd> leaves. Shots take a moment to arrive, so lead moving targets. The turret holds 3 charges and weapons power sets how fast they refill; a damaged turret sprays its shots. Every fighter or drone you destroy lowers that alert's power demand, and clearing them all ends it early. Torpedoes damage the hull unless shot down. From the fleet's second wave you can also shoot the cruiser; destroy it and the battle ends. While nobody is at the guns the turret fires on its own, slowly and with poor aim.</li>
       <li><b>Bridge alerts.</b> Long-range sensors pick up an unknown contact first, with a hint of what it might be. Once it is identified you get a countdown ("in 8s") before the power need hits. Use that time to plan your power and be in the right place.</li>
@@ -276,6 +278,8 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     { id: 'mate', name: 'Patel', role: "Engineer's mate", down: 'Breakers trip after 2.5 s' }
   ];
   const INJ = { burns: { name: 'Burns', steps: 2 }, fracture: { name: 'Fracture', steps: 2 }, concussion: { name: 'Concussion', steps: 1 }, hypoxia: { name: 'Hypoxia', steps: 1 } };
+  // helm: these alerts show a course band; holding it halves their engine demand and, held long enough, ends them early
+  const COURSE = { evasive: 8, gravity: 8, asteroids: 10 };
   const TREAT = 3, RECOVER = 12, BEDS = 4; // seconds per treatment step, seconds in bed before returning to duty
   const MILD = ['evasive', 'flare', 'drones', 'asteroids']; // the opening minute only draws from these
   const SPOOL = 40, QUIET = 45, BREATHER = 30; // seconds: jump spool at the end, hush before the fleet, rest after it
@@ -317,7 +321,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     { room: 'store', type: 'fuelrack', label: 'Fuel rack', tile: [4, 3], use: [4, 4] },
     { room: 'store', type: 'coolrack', label: 'Coolant', tile: [7, 3], use: [7, 4] },
     { room: 'store', type: 'chute', label: 'Disposal', tile: [10, 3], use: [10, 4] },
-    { room: 'bridge', type: 'post', sys: 'engines', label: 'Helm', tile: [7, 3], use: [7, 4], soon: 'Helm on autopilot. Manual flying arrives in a later update.' },
+    { room: 'bridge', type: 'helm', sys: 'engines', label: 'Helm', tile: [7, 3], use: [7, 4] },
     { room: 'weapons', type: 'gunnery', sys: 'weapons', label: 'Gunnery', tile: [7, 3], use: [7, 4] },
     { room: 'med', type: 'medcon', sys: 'life', label: 'Crew roster', tile: [7, 5], use: [7, 6] },
     ...[1, 4, 7, 10].map((x, i) => ({ room: 'med', type: 'bed', bed: i, label: `Bed ${i + 1}`, tile: [x, 1], use: [x, 2], block: [[x, 0], [x + 1, 0], [x + 1, 1]] }))
@@ -366,7 +370,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     const D = DIFF[diff];
     G = {
       D, t: 0, jump: D.time, hull: 100, over: null, dmgRate: 0,
-      room: 'eng', sel: 'shields', man: null, aim: null, gun: { charge: 3 }, kills: 0, lost: 0, healed: 0, treat: null, injCd: 0, dmgAcc: 0, hypoxT: 0,
+      room: 'eng', sel: 'shields', man: null, aim: null, gun: { charge: 3 }, kills: 0, helmY: 0, helmT: 0, inBand: false, courseEv: null, lost: 0, healed: 0, treat: null, injCd: 0, dmgAcc: 0, hypoxT: 0,
       crew: Object.fromEntries(CREW.map(c => [c.id, { state: 'ok', cond: 100, inj: null, need: 0, done: 0, bed: -1, rec: 0 }])), p: { x: 7.5, y: 8.5, path: null, dest: null, hold: null, face: 1, walk: 0 },
       sys: Object.fromEntries(SYS.map(s => [s.id, { alloc: s.id === 'repair' ? 0 : s.base + 2, demand: s.base, delivered: 0, tripped: false, overload: 0, grace: 0, drift: 0, damaged: false }])),
       fuel: 100, fuelIn: true, cool: 100, coolIn: true, spareFuel: 3, spareCool: 3, trayFuel: false, trayCool: false, primeF: 0, primeC: 0,
@@ -551,7 +555,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       if (st.drift <= 0) { st.driftVal = s.id === 'engines' || s.id === 'life' ? Math.round(rnd(-2, 2)) : 0; st.drift = rnd(12, 20); }
       let d = s.base + (st.driftVal || 0) + (s.id === 'engines' && crewDown('pilot') ? 3 : 0);
       // an alert's extra demand shrinks as its fighters or drones are destroyed (to 40% with none left)
-      G.events.forEach(e => { if (e.eta <= 0) d += (e.add[s.id] || 0) * (e.foes0 ? 0.4 + 0.6 * e.foes / e.foes0 : 1); });
+      G.events.forEach(e => { if (e.eta <= 0) d += (e.add[s.id] || 0) * (e.foes0 ? 0.4 + 0.6 * e.foes / e.foes0 : 1) * (s.id === 'engines' && e === G.courseEv && G.inBand ? 0.5 : 1); });
       if (s.id === 'repair') d = G.hull < 100 ? 6 + Math.round((100 - G.hull) / 12) : 0;
       const prev = st.demand;
       st.demand = Math.max(0, d);
@@ -588,6 +592,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     if (G.hull < 100 && rep > 0) G.hull = Math.min(100, G.hull + rep * 0.07 * dt * (crewDown('dc') ? 0.5 : 1));
     if (G.hull <= 0) { G.hull = 0; return end('lose'); }
     medStep(dt);
+    helmStep(dt);
 
     if (bay.part && !bay.done) {
       G.prog[bay.part] = Math.min(1, G.prog[bay.part] + dt * (G.bayPow / BAYDRAW) / G.D.fix);
@@ -624,6 +629,28 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     const g = geom(), p = partSpot(id, g); spark(p.x, p.y, COL.hazard, 26, 200); spark(p.x, p.y, '#ffffff', 6, 80); FX.bigHit = 0.4; noiseHit(0.6, 0.2, 2500, 90);
   }
   function hit(n, label) { G.hull -= n; G.shake = 0.4; tone(55, 0.4, 0.2, 'sine'); noiseHit(0.7, 0.3, 1800, 60); float(null, label); FX.bigHit = 1; if (Math.random() < 0.6) injure(); }
+
+  // ---------- helm ----------
+  // the course band's centre, as an offset from the ship's resting height (fraction of the camera height)
+  const bandOff = t => 0.22 * Math.sin(t * 0.5) + 0.06 * Math.sin(t * 1.7 + 1) - 0.02;
+  const BAND = 0.09;
+  function helmStep(dt) {
+    if (G.man === 'helm') {
+      let ay = 0; if (keys.has('up')) ay -= 1; if (keys.has('down')) ay += 1;
+      if (ay) G.helmT = clamp(G.helmT + ay * 0.7 * dt, -0.32, 0.32);
+    } else G.helmT = 0; // autopilot holds the centre line
+    G.helmY += clamp(G.helmT - G.helmY, -0.6 * dt, 0.6 * dt);
+    G.courseEv = G.events.find(e => COURSE[e.type] && e.eta <= 0 && !e.helmDone) || null;
+    G.inBand = G.man === 'helm' && !!G.courseEv && Math.abs(G.helmY - bandOff(G.t)) < BAND;
+    if (G.inBand) {
+      const e = G.courseEv; e.helm = (e.helm || 0) + dt;
+      if (e.helm >= COURSE[e.type]) {
+        e.helmDone = true; e.left = Math.min(e.left, 1.5); G.maneuvers = (G.maneuvers || 0) + 1;
+        say(e.type === 'asteroids' ? 'Bridge: we are through the field. Nice flying!' : e.type === 'gravity' ? 'Bridge: clear of the gravity well!' : 'Bridge: maneuver complete!');
+        tone(660, 0.15, 0.05, 'sine'); tone(990, 0.25, 0.05, 'sine', 0.15);
+      }
+    }
+  }
 
   // ---------- med bay ----------
   // injuries come from hull hits, sustained damage, thin air and the fleet; patients fade until treated
@@ -836,8 +863,8 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
         G.treat = c.id; G.p.path = null; G.p.dest = null; click();
         say(`Treating ${c.name}: ${INJ[m.inj].name.toLowerCase()}. Stay at the bed.`); return;
       }
-      case 'gunnery':
-        if (G.man) unman(); else if (p.hold) say('Put down what you are carrying first.'); else man();
+      case 'gunnery': case 'helm':
+        if (G.man) unman(); else if (p.hold) say('Put down what you are carrying first.'); else man(s.type);
         return;
     }
   }
@@ -857,7 +884,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       ? `The jump drive fired with the hull at ${Math.round(G.hull)}%. The bridge sends its thanks to engineering.`
       : `The hull gave out with ${fmtT(G.jump)} left on the jump drive.`;
     const s = document.createElement('div'); s.className = 'stats';
-    s.textContent = `Shift ${fmtT(G.t)} · Breakers tripped ${G.trips} · Parts repaired ${G.fixed} · Kills ${G.kills} · Crew treated ${G.healed}, lost ${G.lost} · Systems short of power ${Math.round(G.under)} s`;
+    s.textContent = `Shift ${fmtT(G.t)} · Breakers tripped ${G.trips} · Parts repaired ${G.fixed} · Kills ${G.kills} · Maneuvers flown ${G.maneuvers || 0} · Crew treated ${G.healed}, lost ${G.lost} · Systems short of power ${Math.round(G.under)} s`;
     const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = 'New shift'; b.addEventListener('click', newGame);
     const c = document.createElement('button'); c.className = 'btn'; c.textContent = 'Change difficulty'; c.addEventListener('click', () => { $('#endBox').hidden = true; $('#startBox').hidden = false; });
     const row = document.createElement('div'); row.className = 'seg'; row.append(b, c);
@@ -1092,7 +1119,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       c.fillText(`${p.name.toUpperCase()} · ${m.state === 'recovering' ? 'RESTING' : G.treat === p.id ? 'TREATING' : INJ[m.inj].name.toUpperCase()}`, b.x + b.w / 2, by - ts * 0.18);
       return;
     }
-    if (s.type === 'post' || s.type === 'gunnery' || s.type === 'medcon') {
+    if (s.type === 'post' || s.type === 'gunnery' || s.type === 'medcon' || s.type === 'helm') {
       // a station console: its system's power bar, AUTO (or MANUAL while you are at the guns)
       const st = G.sys[s.sys], col = sysColor(s.sys);
       const b = box(c, tx + 0.05, ty + 0.1, 0.9, 0.7, 1.15, '#34404c', '#28323c', ol);
@@ -1100,7 +1127,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       const pad = b.w * 0.1, sw = b.w - pad * 2, sh = b.faceH * 0.45, sy = b.faceY + b.faceH * 0.12;
       c.fillStyle = '#081016'; c.fillRect(b.x + pad, sy, sw, sh);
       c.fillStyle = col; c.fillRect(b.x + pad + 2, sy + sh * 0.62, clamp(ratio(s.sys), 0, 1) * (sw - 4), sh * 0.22);
-      c.font = `600 ${Math.max(8, ts * 0.18)}px 'Share Tech Mono', monospace`; c.fillText(s.type === 'medcon' ? `CREW ${CREW.filter(x => G.crew[x.id].state === 'ok').length}/5` : s.type === 'gunnery' && G.man ? 'MANUAL' : 'AUTO', b.x + b.w / 2, sy + sh * 0.3);
+      c.font = `600 ${Math.max(8, ts * 0.18)}px 'Share Tech Mono', monospace`; c.fillText(s.type === 'medcon' ? `CREW ${CREW.filter(x => G.crew[x.id].state === 'ok').length}/5` : G.man === s.type ? 'MANUAL' : 'AUTO', b.x + b.w / 2, sy + sh * 0.3);
       c.fillStyle = st.demand - st.delivered > 0.5 ? COL.bad : COL.good; c.beginPath(); c.arc(b.x + b.w / 2, b.faceY + b.faceH * 0.78, ts * 0.07, 0, Math.PI * 2); c.fill();
       c.fillStyle = col; c.font = `700 ${Math.max(9, ts * 0.24)}px Oxanium, sans-serif`;
       c.fillText(s.label.toUpperCase(), b.x + b.w / 2, b.y - ts * 0.2);
@@ -1310,9 +1337,10 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   }
   function geom() {
     const L = Math.min(SW * 0.5, SH * 0.95);
-    const evasive = G && G.events.some(e => e.type === 'evasive' && e.eta <= 0);
+    const flying = G && G.man === 'helm', evasive = !flying && G && G.events.some(e => e.type === 'evasive' && e.eta <= 0);
     const bob = evasive ? Math.sin(FX.t * 2.4) * SH * 0.1 : Math.sin(FX.t * 0.8) * SH * 0.01;
-    return { cx: SW * 0.42, cy: SH * 0.52 + bob, L, hh: L * 0.13, tilt: evasive ? Math.cos(FX.t * 2.4) * 0.12 : 0 };
+    const tilt = evasive ? Math.cos(FX.t * 2.4) * 0.12 : G ? clamp((G.helmT - G.helmY) * 0.8, -0.15, 0.15) : 0;
+    return { cx: SW * 0.42, cy: SH * 0.52 + bob + (G ? G.helmY * SH : 0), L, hh: L * 0.13, tilt };
   }
   // the fleet shows as fighters, plus torpedoes from the second wave
   const active = t => G && G.events.some(e => e.eta <= 0 && (e.type === t || (e.type === 'fleet' && (t === 'fighters' || (t === 'torpedo' && e.wave >= 1)))));
@@ -1398,7 +1426,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       r.x += r.vx * dt; r.y += r.vy * dt; r.rot += dt;
       const nx = (r.x - g.cx) / (g.L * 0.62), ny = (r.y - g.cy) / (g.L * 0.3);
       if (!r.hit && nx * nx + ny * ny < 1) { r.hit = true; if (sh) { impact(g, r, true); r.gone = true; } }
-      if (r.hit && !r.gone && Math.abs(r.x - g.cx) < g.L * 0.4 && Math.abs(r.y - g.cy) < g.hh) { impact(g, r, false); r.gone = true; }
+      if (r.hit && !r.gone && Math.abs(r.x - g.cx) < g.L * 0.4 && Math.abs(r.y - g.cy) < g.hh) { impact(g, r, false); r.gone = true; if (!G.over) { G.hull -= 0.8 * G.D.dmg; G.shake = 0.2; noiseHit(0.3, 0.12, 1500, 80); } }
     });
     FX.rocks = FX.rocks.filter(r => !r.gone && r.x > -30);
     // the cruiser moves in, and fires heavy bolts from the second wave until it is destroyed
@@ -1503,8 +1531,13 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     }
     spark(x, y, 'rgba(255,210,138,.6)', 3, 40);
   }
-  function man() { G.man = 'gunnery'; G.p.path = null; G.p.dest = null; if (!G.aim) G.aim = { x: SW * 0.75, y: SH * 0.45 }; say('At the guns. Aim on the external camera; click or Space to fire, X to leave.'); click(); }
-  function unman() { if (G && G.man) { G.man = null; say('Left the gunnery station. The turret is back on automatic.'); } }
+  function man(which = 'gunnery') {
+    G.man = which; G.p.path = null; G.p.dest = null; click();
+    if (which === 'helm') { G.helmT = G.helmY; say('At the helm. Steer with W/S or the mouse on the external camera; keep inside the course band. X to leave.'); return; }
+    if (!G.aim) G.aim = { x: SW * 0.75, y: SH * 0.45 };
+    say('At the guns. Aim on the external camera; click or Space to fire, X to leave.');
+  }
+  function unman() { if (G && G.man) { say(G.man === 'helm' ? 'Left the helm. Autopilot has the ship.' : 'Left the gunnery station. The turret is back on automatic.'); G.man = null; } }
 
   function fighterPos(f, g) {
     const t = FX.t + f.ph, out = (f.leave || 0) * SW * 0.4;
@@ -1553,6 +1586,15 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       c.fillStyle = '#3a2830'; c.fillRect(-s * 0.2, -s * 0.5, s * 0.5, s * 0.22);
       for (let i = 0; i < 7; i++) { c.fillStyle = Math.sin(FX.t * 2 + i) > 0.2 ? '#ff5a4f' : '#5a2a2a'; c.fillRect(-s * 0.5 + i * s * 0.18, -s * 0.06, s * 0.05, s * 0.05); }
       c.restore();
+    }
+    // course band while someone is at the helm
+    if (G.man === 'helm' && G.courseEv && !G.over) {
+      const yc = SH * (0.52 + bandOff(G.t)), hb = SH * BAND, col = G.inBand ? COL.good : COL['c-engines'];
+      c.fillStyle = rgba(col, G.inBand ? 0.1 : 0.07); c.fillRect(0, yc - hb, SW, hb * 2);
+      c.strokeStyle = rgba(col, 0.6); c.lineWidth = 1.5; c.setLineDash([10, 8]); c.lineDashOffset = FX.t * 40;
+      c.beginPath(); c.moveTo(0, yc - hb); c.lineTo(SW, yc - hb); c.moveTo(0, yc + hb); c.lineTo(SW, yc + hb); c.stroke(); c.setLineDash([]);
+      c.fillStyle = rgba(col, 0.5);
+      for (let x = (SW - (FX.t * 80) % 60); x > 0; x -= 60) { c.beginPath(); c.moveTo(x, yc - 6); c.lineTo(x - 8, yc); c.lineTo(x, yc + 6); c.fill(); }
     }
     // solar flare wash
     if (active('flare')) {
@@ -1648,7 +1690,12 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     const [ph, pc] = phase();
     c.textAlign = 'left'; c.textBaseline = 'top'; c.fillStyle = pc; c.fillText(ph, pad, pad + 18);
     c.fillStyle = G.man === 'gunnery' ? '#ffd28a' : COL.muted;
-    c.fillText(G.man === 'gunnery' ? 'GUNNERY: MANUAL · CLICK/SPACE FIRE · X LEAVE' : 'TURRET: AUTO', pad, pad + 36);
+    c.fillText(G.man === 'gunnery' ? 'GUNNERY: MANUAL · CLICK/SPACE FIRE · X LEAVE' : G.man === 'helm' ? 'HELM: MANUAL · W/S OR MOUSE TO STEER · X LEAVE' : 'HELM: AUTOPILOT · TURRET: AUTO', pad, pad + 36);
+    if (G.man === 'helm' && G.courseEv) {
+      const k = clamp((G.courseEv.helm || 0) / COURSE[G.courseEv.type], 0, 1);
+      c.fillStyle = 'rgba(255,255,255,.1)'; c.fillRect(pad, pad + 56, 160, 6); c.fillStyle = G.inBand ? COL.good : COL['c-engines']; c.fillRect(pad, pad + 56, 160 * k, 6);
+      c.fillStyle = G.inBand ? COL.good : COL.muted; c.fillText(G.inBand ? `ON COURSE · ${Math.round(k * 100)}%` : `OFF COURSE · ${Math.round(k * 100)}%`, pad, pad + 66);
+    }
     // incoming contacts
     const inc = G.events.filter(e => e.eta > 0 && e.type !== 'spool');
     c.textAlign = 'right'; c.textBaseline = 'top';
@@ -1766,7 +1813,10 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       return [`Reactor ${Math.round(capacity())} MW`, false];
     }
     if (id === 'store') return G.fuel < 40 || G.cool < 40 ? ['Refuel due', true] : [`${G.spareFuel} rods · ${G.spareCool} coolant`, false];
-    if (id === 'bridge') return ['Autopilot', false];
+    if (id === 'bridge') {
+      if (G.man === 'helm') return [G.courseEv ? (G.inBand ? 'On course' : 'Off course') : 'Manned', false];
+      return G.courseEv ? ['Pilot needed', true] : ['Autopilot', false];
+    }
     if (id === 'weapons') {
       if (G.man === 'gunnery') return [`Manned · ${Math.floor(G.gun.charge)}/3 charged`, false];
       const n = FX.fighters.filter(f => !f.leave).length + FX.drones.length + FX.torps.length;
@@ -1857,6 +1907,10 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
         : `${p.name} (${p.role.toLowerCase()}) · ${INJ[m.inj].name.toLowerCase()} · condition ${Math.max(0, Math.round(m.cond))}% · treatment ${Math.floor(m.done / m.need * 100)}% of ${m.need}s${G.treat === p.id ? ' · treating now' : ''}. While hurt: ${p.down}.`;
     } else if (s && s.type === 'medcon') {
       $('#stationCard .state').innerHTML = CREW.map(c => { const m = G.crew[c.id]; return `${c.name}, ${c.role.toLowerCase()}: <b>${m.state === 'ok' ? 'on duty' : m.state === 'injured' ? `injured (${Math.max(0, Math.round(m.cond))}%)` : m.state}</b>`; }).join('<br>');
+    } else if (s && s.type === 'helm') {
+      const e = G.courseEv;
+      $('#stationCard .state').textContent = e ? `${e.name}: ${Math.round((e.helm || 0) / COURSE[e.type] * 100)}% of the course held. In the band, its engine demand is halved.`
+        : 'No maneuver needed right now. Evasive maneuvers, gravity wells and asteroid fields show a course band to fly.';
     } else if (s && s.type === 'gunnery') {
       const w = G.sys.weapons, rate = w.tripped || w.delivered < 0.5 ? 0 : clamp(ratio('weapons'), 0, 1.2);
       $('#stationCard .state').textContent = `Charges ${Math.floor(G.gun.charge)}/3 · recharging at ${Math.round(rate * 100)}% (weapons power)${w.damaged ? ' · turret damaged: shots spray' : ''}.`;
@@ -1886,12 +1940,13 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       else if (G.lift.length) pr = `Damaged ${PART[G.lift[0]].toLowerCase()} waiting at the cargo lift in Engineering.`;
       else if (G.p.hold && G.p.hold.startsWith('spent')) pr = 'Carrying a spent item. The disposal chute is in Storage.';
       else if (G.p.hold === 'freshFuel' || G.p.hold === 'freshCool') pr = `Carrying fresh ${G.p.hold === 'freshFuel' ? 'fuel' : 'coolant'}. Swap it at the reactor in Engineering.`;
+      else if (G.man === 'helm') pr = G.courseEv ? (G.inBand ? 'On course. Hold it.' : 'Off course: steer back into the band.') : 'At the helm. Nothing to fly around right now; X to leave.';
       else if (G.man === 'gunnery') pr = G.gun.charge < 1 ? 'Recharging. More weapons power means faster shots.' : 'At the guns: aim on the external camera, click or Space to fire, X to leave.';
       else if (CREW.some(c => G.crew[c.id].state === 'injured')) pr = `${CREW.find(c => G.crew[c.id].state === 'injured').name} is injured and waiting in the Med bay.`;
       else if (G.trayFuel && G.fuel < 50) pr = 'A spent rod is still on the fuel port tray. Dispose of it before the next swap.';
     }
     $('#prompt').textContent = pr;
-    sc.style.cursor = G.man === 'gunnery' ? 'crosshair' : 'default';
+    sc.style.cursor = G.man === 'gunnery' ? 'crosshair' : G.man === 'helm' ? 'ns-resize' : 'default';
   }
   function buildStationCard(s) {
     const card = $('#stationCard');
@@ -1899,11 +1954,11 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     if (!s) { card.classList.add('idle'); card.innerHTML = `<h3>Station · ${ROOMS[G ? G.room : 'eng'].name}</h3><p class="hint">Walk up to the breaker panel, the reactor ports, the repair bay or cargo lift (Engineering), or the racks and disposal chute (Storage) to use them.</p>`; return; }
     card.classList.remove('idle');
     const t = document.createElement('div'); t.className = 'title'; t.textContent = s.label; card.append(t);
-    const labels = { breaker: 'Reset tripped breakers', fuelport: 'Use fuel port', coolport: 'Use coolant port', fuelrack: 'Take or return a rod', coolrack: 'Take or return coolant', chute: 'Dispose of spent item', bay: 'Use repair bay', lift: 'Use cargo lift', post: 'Check station', medcon: 'Read roster', bed: G && G.treat ? 'Stop treating' : 'Treat patient', gunnery: G && G.man ? 'Leave the guns (X)' : 'Take the guns' };
+    const labels = { breaker: 'Reset tripped breakers', fuelport: 'Use fuel port', coolport: 'Use coolant port', fuelrack: 'Take or return a rod', coolrack: 'Take or return coolant', chute: 'Dispose of spent item', bay: 'Use repair bay', lift: 'Use cargo lift', post: 'Check station', medcon: 'Read roster', bed: G && G.treat ? 'Stop treating' : 'Treat patient', gunnery: G && G.man ? 'Leave the guns (X)' : 'Take the guns', helm: G && G.man ? 'Leave the helm (X)' : 'Take the helm' };
     const b = document.createElement('button'); b.className = 'btn'; b.textContent = labels[s.type]; b.addEventListener('click', use);
     const h = document.createElement('div'); h.className = 'hint'; h.innerHTML = 'or press <kbd>Space</kbd>';
     card.append(b, h);
-    if (s.type === 'bay' || s.type === 'lift' || s.type === 'post' || s.type === 'gunnery' || s.type === 'bed' || s.type === 'medcon') { const st = document.createElement('div'); st.className = 'state hint'; card.append(st); }
+    if (['bay', 'lift', 'post', 'gunnery', 'helm', 'bed', 'medcon'].includes(s.type)) { const st = document.createElement('div'); st.className = 'state hint'; card.append(st); }
   }
   function hold(btn, fn) {
     let iv = null, to = null;
@@ -1937,6 +1992,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     else if (e.code === 'KeyE' || e.code === 'Equal') { adjust(1); e.preventDefault(); }
     else if (e.code === 'KeyR') { matchLoad(); e.preventDefault(); }
     else if (G.man === 'gunnery' && (e.code === 'Space' || e.code === 'KeyF')) { e.preventDefault(); fire(); }
+    else if (G.man === 'helm' && (e.code === 'Space' || e.code === 'KeyF')) e.preventDefault();
     else if (e.code === 'KeyX') { unman(); }
     else if ((e.code === 'Space' || e.code === 'KeyF') && !e.repeat) { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); use(); }
   });
@@ -1963,10 +2019,12 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   });
   // aiming and firing on the external camera while at the guns
   const shipXY = e => { const r = sc.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-  sc.addEventListener('pointermove', e => { if (G && G.man === 'gunnery') G.aim = shipXY(e); });
+  const steerTo = e => { G.helmT = clamp(shipXY(e).y / SH - 0.52, -0.32, 0.32); };
+  sc.addEventListener('pointermove', e => { if (G && G.man === 'gunnery') G.aim = shipXY(e); else if (G && G.man === 'helm' && (e.buttons || e.pointerType === 'mouse')) steerTo(e); });
   sc.addEventListener('pointerdown', e => {
     if (!G || G.over || paused || !$('#startBox').hidden) return;
-    if (G.man !== 'gunnery') { say('Take the gunnery station in Weapons to aim the turret yourself.'); return; }
+    if (G.man === 'helm') { e.preventDefault(); steerTo(e); return; }
+    if (G.man !== 'gunnery') { say('Take the guns in Weapons or the helm on the Bridge to use the external camera.'); return; }
     e.preventDefault(); G.aim = shipXY(e); fire();
   });
   function togglePause() {
