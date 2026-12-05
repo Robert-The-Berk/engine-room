@@ -80,6 +80,8 @@ button:focus-visible { outline: 2px solid var(--hazard); outline-offset: 2px; }
 .alerts li small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
 .alerts .part { background: color-mix(in srgb, var(--c-repair) 10%, transparent); border-left-color: var(--c-repair); font-weight: 500; }
 .alerts .spool { background: color-mix(in srgb, var(--c-engines) 14%, transparent); border-left-color: var(--c-engines); }
+.alerts .crew { background: color-mix(in srgb, var(--c-life) 10%, transparent); border-left-color: var(--c-life); font-weight: 500; }
+.alerts .crew.lost { background: transparent; border-left-color: var(--line); color: var(--muted); }
 .alerts .none { background: transparent; border-left-color: var(--line); color: var(--muted); font-weight: 400; }
 
 .systems { display: flex; flex-direction: column; gap: 4px; }
@@ -155,6 +157,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
           <li>Too little power and the ship takes damage. Watch the ship to see it happen.</li>
           <li>Fresh fuel rods and coolant are in Storage, across the corridor. Swap them at the reactor before they run dry.</li>
           <li>Take the guns in the Weapons room to shoot down fighters, drones and torpedoes yourself; kills cut the power an alert needs.</li>
+          <li>Injured crew wait in the Med bay. Treat them before they're lost; while they're hurt, their part of the ship works worse.</li>
           <li>Halfway through, an enemy fleet attacks. At the end, the jump drive needs full engine power to charge.</li>
           <li>Damaged ship parts come down the cargo lift in Engineering. Fix them in the repair bay while the reactor has power to spare.</li>
         </ul>
@@ -206,7 +209,8 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     <summary>Engineer's manual</summary>
     <ul>
       <li><b>Power panel.</b> Set power for Shields, Weapons, Life support, Engines and Repair from anywhere on the ship. Pick a system (click it or press <kbd>1</kbd>–<kbd>5</kbd>), then <kbd>Q</kbd>/<kbd>E</kbd> or the − / + buttons; <kbd>R</kbd> matches the load. The bar is what the system gets and the white mark is what it needs right now.</li>
-      <li><b>The deck.</b> Engineering (reactor, breakers, repair bay, cargo lift) opens onto the corridor, which leads to Storage, the Med bay, the Bridge and Weapons. Walk through a door, or click a room on the deck map and you'll walk there. The Bridge and Med bay run automatically for now; their manual stations come in later updates.</li>
+      <li><b>The deck.</b> Engineering (reactor, breakers, repair bay, cargo lift) opens onto the corridor, which leads to Storage, the Med bay, the Bridge and Weapons. Walk through a door, or click a room on the deck map and you'll walk there. The Bridge runs on autopilot for now; its manual station comes in a later update.</li>
+      <li><b>Med bay.</b> Five crew keep the ship running: Okafor (pilot), Reyes (gunner), Lindqvist (damage control), Tanaka (sensors) and Patel (engineer's mate). Hull hits, sustained damage, thin air when life support runs short, and the fleet's waves can injure them. While someone is hurt their post suffers: engines need 3 MW more, the auto-turret aims worse, hull repairs halve, alerts give 3 s less warning, or breakers trip after 2.5 s. Patients lie in the four beds with a condition bar that falls over about a minute (faster when life support is short). Stand at a bed and press <kbd>Space</kbd> to treat; it takes 3 s per step (burns and fractures need two) and pauses if you walk away. Good life support speeds treatment. Treated crew rest for 12 s, then go back to their posts. If a patient's condition reaches zero, they are lost for the rest of the shift.</li>
       <li><b>Gunnery</b> (Weapons room). Press <kbd>Space</kbd> at the station to take the guns: the external camera becomes your sight. Aim with the mouse (or <kbd>WASD</kbd>) and click or press <kbd>Space</kbd> to fire; tap to fire on a touch screen; <kbd>X</kbd> leaves. Shots take a moment to arrive, so lead moving targets. The turret holds 3 charges and weapons power sets how fast they refill; a damaged turret sprays its shots. Every fighter or drone you destroy lowers that alert's power demand, and clearing them all ends it early. Torpedoes damage the hull unless shot down. From the fleet's second wave you can also shoot the cruiser; destroy it and the battle ends. While nobody is at the guns the turret fires on its own, slowly and with poor aim.</li>
       <li><b>Bridge alerts.</b> Long-range sensors pick up an unknown contact first, with a hint of what it might be. Once it is identified you get a countdown ("in 8s") before the power need hits. Use that time to plan your power and be in the right place.</li>
       <li><b>The shift.</b> The first minute is calm. Partway through, sensors pick up an enemy fleet well before it arrives, and things go quiet beforehand. Use the lull to refuel, finish repairs and set your power. The fleet attacks in three waves, each needing different power. Afterwards you get a short breather. In the last 40 seconds the jump drive spools: engines need 18 MW extra, and the drive only charges as fast as the engines are powered.</li>
@@ -263,13 +267,23 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       { at: 24, add: { shields: 18, weapons: 24, life: 6 }, say: 'Third wave: boarding torpedoes' }
     ]
   };
+  // crew: each helps the ship while healthy; hurt or lost, their post suffers
+  const CREW = [
+    { id: 'pilot', name: 'Okafor', role: 'Pilot', down: 'Engines need 3 MW more' },
+    { id: 'gunner', name: 'Reyes', role: 'Gunner', down: 'The auto-turret aims worse' },
+    { id: 'dc', name: 'Lindqvist', role: 'Damage control', down: 'Hull repairs at half speed' },
+    { id: 'sensors', name: 'Tanaka', role: 'Sensors', down: 'Alerts give 3 s less warning' },
+    { id: 'mate', name: 'Patel', role: "Engineer's mate", down: 'Breakers trip after 2.5 s' }
+  ];
+  const INJ = { burns: { name: 'Burns', steps: 2 }, fracture: { name: 'Fracture', steps: 2 }, concussion: { name: 'Concussion', steps: 1 }, hypoxia: { name: 'Hypoxia', steps: 1 } };
+  const TREAT = 3, RECOVER = 12, BEDS = 4; // seconds per treatment step, seconds in bed before returning to duty
   const MILD = ['evasive', 'flare', 'drones', 'asteroids']; // the opening minute only draws from these
   const SPOOL = 40, QUIET = 45, BREATHER = 30; // seconds: jump spool at the end, hush before the fleet, rest after it
   // scan: seconds as an unknown contact; warn: countdown once identified; brk: base chance a part breaks; fix: seconds to repair at full bay power
   const DIFF = [
-    { cap: 100, gap: [30, 40], dmg: 0.5, maxEv: 1, time: 270, scan: 9, warn: 10, brk: 0.3, fix: 16, crisis: 0.75 },
-    { cap: 90, gap: [24, 32], dmg: 0.75, maxEv: 2, time: 300, scan: 8, warn: 8, brk: 0.4, fix: 20, crisis: 0.9 },
-    { cap: 80, gap: [18, 26], dmg: 1, maxEv: 2, time: 330, scan: 6, warn: 6, brk: 0.5, fix: 24, crisis: 1 }
+    { cap: 100, gap: [30, 40], dmg: 0.5, maxEv: 1, time: 270, scan: 9, warn: 10, brk: 0.3, fix: 16, crisis: 0.75, die: 90 },
+    { cap: 90, gap: [24, 32], dmg: 0.75, maxEv: 2, time: 300, scan: 8, warn: 8, brk: 0.4, fix: 20, crisis: 0.9, die: 70 },
+    { cap: 80, gap: [18, 26], dmg: 1, maxEv: 2, time: 330, scan: 6, warn: 6, brk: 0.5, fix: 24, crisis: 1, die: 55 }
   ];
 
   // ---------- deck ----------
@@ -290,7 +304,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     hall: [[0, 0, 1, 1, 1, 'planter'], [14, 0, 1, 1, 1, 'planter'], [0, 9, 1, 1, 1, 'planter'], [14, 9, 1, 1, 1, 'planter'],
       [5, 3, 1, 1, 1.9, 'pillar'], [9, 3, 1, 1, 1.9, 'pillar'], [5, 7, 1, 1, 1.9, 'pillar'], [9, 7, 1, 1, 1.9, 'pillar']],
     store: [[1, 0, 2, 1, 0.9, 'crate'], [3, 0, 1, 1, 1.4, 'crate'], [10, 0, 3, 1, 1.1, 'crate'], [13, 0, 2, 2, 1.6, 'crate'], [12, 8, 3, 2, 0.8, 'crate'], [1, 8, 2, 2, 1.2, 'crate']],
-    med: [[1, 0, 2, 2, 0.55, 'bed'], [4, 0, 2, 2, 0.55, 'bed'], [7, 0, 2, 2, 0.55, 'bed'], [10, 0, 2, 2, 0.55, 'bed'], [0, 8, 2, 2, 1.4, 'cabinet']],
+    med: [[0, 8, 2, 2, 1.4, 'cabinet']],
     bridge: [[1, 1, 2, 1, 1, 'console'], [12, 1, 2, 1, 1, 'console'], [7, 6, 1, 1, 0.9, 'chair']],
     weapons: [[0, 1, 1, 3, 1.3, 'rack'], [14, 1, 1, 3, 1.3, 'rack'], [2, 6, 1, 1, 0.9, 'crate'], [12, 6, 1, 1, 0.9, 'crate']]
   };
@@ -305,7 +319,8 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     { room: 'store', type: 'chute', label: 'Disposal', tile: [10, 3], use: [10, 4] },
     { room: 'bridge', type: 'post', sys: 'engines', label: 'Helm', tile: [7, 3], use: [7, 4], soon: 'Helm on autopilot. Manual flying arrives in a later update.' },
     { room: 'weapons', type: 'gunnery', sys: 'weapons', label: 'Gunnery', tile: [7, 3], use: [7, 4] },
-    { room: 'med', type: 'post', sys: 'life', label: 'Med console', tile: [7, 5], use: [7, 6], soon: 'No patients yet. Crew triage arrives in a later update.' }
+    { room: 'med', type: 'medcon', sys: 'life', label: 'Crew roster', tile: [7, 5], use: [7, 6] },
+    ...[1, 4, 7, 10].map((x, i) => ({ room: 'med', type: 'bed', bed: i, label: `Bed ${i + 1}`, tile: [x, 1], use: [x, 2], block: [[x, 0], [x + 1, 0], [x + 1, 1]] }))
   ];
   for (const id in ROOMS) ROOMS[id].obs = new Set();
   for (let x = 6; x <= 8; x++) for (let y = 4; y <= 6; y++) ROOMS.eng.obs.add(key(x, y));
@@ -351,7 +366,8 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     const D = DIFF[diff];
     G = {
       D, t: 0, jump: D.time, hull: 100, over: null, dmgRate: 0,
-      room: 'eng', sel: 'shields', man: null, aim: null, gun: { charge: 3 }, kills: 0, p: { x: 7.5, y: 8.5, path: null, dest: null, hold: null, face: 1, walk: 0 },
+      room: 'eng', sel: 'shields', man: null, aim: null, gun: { charge: 3 }, kills: 0, lost: 0, healed: 0, treat: null, injCd: 0, dmgAcc: 0, hypoxT: 0,
+      crew: Object.fromEntries(CREW.map(c => [c.id, { state: 'ok', cond: 100, inj: null, need: 0, done: 0, bed: -1, rec: 0 }])), p: { x: 7.5, y: 8.5, path: null, dest: null, hold: null, face: 1, walk: 0 },
       sys: Object.fromEntries(SYS.map(s => [s.id, { alloc: s.id === 'repair' ? 0 : s.base + 2, demand: s.base, delivered: 0, tripped: false, overload: 0, grace: 0, drift: 0, damaged: false }])),
       fuel: 100, fuelIn: true, cool: 100, coolIn: true, spareFuel: 3, spareCool: 3, trayFuel: false, trayCool: false, primeF: 0, primeC: 0,
       lift: [], bay: { part: null, done: false }, prog: { shields: 0, weapons: 0, engines: 0 }, bayPow: 0, fixed: 0,
@@ -434,7 +450,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     // vents go quiet when life support is short of power
     set(B.vent.gain, live && G.sys.life.delivered > 0.5 ? 0.05 * clamp(ratio('life'), 0, 1) : 0, 0.6);
     // a breaker about to trip buzzes louder and higher
-    const ov = live ? Math.max(0, ...SYS.map(x => G.sys[x.id].tripped ? 0 : G.sys[x.id].overload / TRIP)) : 0;
+    const ov = live ? Math.max(0, ...SYS.map(x => G.sys[x.id].tripped ? 0 : G.sys[x.id].overload / tripTime())) : 0;
     set(B.buzz.gain, 0.06 * Math.pow(ov, 1.4), 0.05); set(B.bo.frequency, 100 + 60 * ov, 0.05);
     // welding crackle while the bay works
     const welding = live && G.bay.part && !G.bay.done && G.bayPow > 0;
@@ -467,6 +483,8 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   const allocSum = () => SYS.reduce((a, s) => a + G.sys[s.id].alloc, 0);
   const bayLoad = () => G.bay.part && !G.bay.done ? BAYDRAW : 0;
   const limitOf = d => Math.max(d * 1.25, d + 4);
+  const crewDown = id => G.crew[id].state !== 'ok';
+  const tripTime = () => crewDown('mate') ? 2.5 : TRIP;
   const ratio = id => { const st = G.sys[id]; return st.demand > 0.5 ? clamp(st.delivered / st.demand, 0, 1.5) : 1; };
 
   function step(dt) {
@@ -499,7 +517,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     else if (G.nextEvent <= 0 && G.events.length < G.D.maxEv) {
       const pool = EVENTS.filter(e => (G.t >= 60 || MILD.includes(e.type)) && !G.events.some(a => a.name === e.name));
       const e = pool[Math.floor(Math.random() * pool.length)];
-      G.events.push({ type: e.type, name: e.name, hint: e.hint, add: e.add, parts: e.parts, left: rnd(...e.dur), scan: G.D.scan, eta: G.D.warn, warn0: G.D.warn, hit: e.hit, act: 0, short: 0, ping: 2.5 });
+      G.events.push({ type: e.type, name: e.name, hint: e.hint, add: e.add, parts: e.parts, left: rnd(...e.dur), scan: crewDown('sensors') ? Math.max(2, G.D.scan - 3) : G.D.scan, eta: crewDown('sensors') ? Math.max(3, G.D.warn - 3) : G.D.warn, warn0: crewDown('sensors') ? Math.max(3, G.D.warn - 3) : G.D.warn, hit: e.hit, act: 0, short: 0, ping: 2.5 });
       ping();
       G.nextEvent = rnd(...G.D.gap) * Math.max(0.7, 1 - G.t / 500);
     } else if (G.nextEvent <= 0) G.nextEvent = rnd(8, 14); // board is full: leave a quiet spell after the current alerts
@@ -516,7 +534,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
         e.left -= dt; e.act += dt;
         if (e.parts.some(id => G.sys[id].demand - G.sys[id].delivered > 0.5)) e.short += dt;
         const nw = e.type === 'fleet' ? CRISIS.waves[e.wave + 1] : null;
-        if (nw && e.act >= nw.at) { e.wave++; e.add = waveAdd(e.wave); alarm(); FX.bigHit = 0.6; say('Bridge: ' + nw.say + '!'); }
+        if (nw && e.act >= nw.at) { e.wave++; e.add = waveAdd(e.wave); alarm(); FX.bigHit = 0.6; say('Bridge: ' + nw.say + '!'); if (Math.random() < 0.5) injure(); }
       }
     });
     G.events.filter(e => e.left <= 0).forEach(e => {
@@ -531,7 +549,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       const st = G.sys[s.id];
       st.drift -= dt;
       if (st.drift <= 0) { st.driftVal = s.id === 'engines' || s.id === 'life' ? Math.round(rnd(-2, 2)) : 0; st.drift = rnd(12, 20); }
-      let d = s.base + (st.driftVal || 0);
+      let d = s.base + (st.driftVal || 0) + (s.id === 'engines' && crewDown('pilot') ? 3 : 0);
       // an alert's extra demand shrinks as its fighters or drones are destroyed (to 40% with none left)
       G.events.forEach(e => { if (e.eta <= 0) d += (e.add[s.id] || 0) * (e.foes0 ? 0.4 + 0.6 * e.foes / e.foes0 : 1); });
       if (s.id === 'repair') d = G.hull < 100 ? 6 + Math.round((100 - G.hull) / 12) : 0;
@@ -555,7 +573,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
         if (st.grace > 0) st.grace -= dt;
         else if (st.alloc > limitOf(st.demand) && st.alloc > 0) {
           st.overload += dt;
-          if (st.overload >= TRIP) { st.tripped = true; st.overload = 0; G.trips++; clunk(); noiseHit(0.3, 0.12, 6000, 700); float(s.id, 'BREAKER TRIPPED'); }
+          if (st.overload >= tripTime()) { st.tripped = true; st.overload = 0; G.trips++; clunk(); noiseHit(0.3, 0.12, 6000, 700); float(s.id, 'BREAKER TRIPPED'); }
         } else st.overload = Math.max(0, st.overload - dt * 2);
       }
       const deficit = Math.max(0, st.demand - st.delivered);
@@ -567,8 +585,9 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       if (G.t - G.lastHit > 1.2 && dmg > 0.6) { G.lastHit = G.t; G.shake = 0.25; tone(60, 0.2, 0.12, 'sine'); }
     }
     const rep = G.sys.repair.delivered || 0;
-    if (G.hull < 100 && rep > 0) G.hull = Math.min(100, G.hull + rep * 0.07 * dt);
+    if (G.hull < 100 && rep > 0) G.hull = Math.min(100, G.hull + rep * 0.07 * dt * (crewDown('dc') ? 0.5 : 1));
     if (G.hull <= 0) { G.hull = 0; return end('lose'); }
+    medStep(dt);
 
     if (bay.part && !bay.done) {
       G.prog[bay.part] = Math.min(1, G.prog[bay.part] + dt * (G.bayPow / BAYDRAW) / G.D.fix);
@@ -604,7 +623,52 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     tone(180, 0.35, 0.1, 'sawtooth'); tone(140, 0.45, 0.08, 'sawtooth', 0.2);
     const g = geom(), p = partSpot(id, g); spark(p.x, p.y, COL.hazard, 26, 200); spark(p.x, p.y, '#ffffff', 6, 80); FX.bigHit = 0.4; noiseHit(0.6, 0.2, 2500, 90);
   }
-  function hit(n, label) { G.hull -= n; G.shake = 0.4; tone(55, 0.4, 0.2, 'sine'); noiseHit(0.7, 0.3, 1800, 60); float(null, label); FX.bigHit = 1; }
+  function hit(n, label) { G.hull -= n; G.shake = 0.4; tone(55, 0.4, 0.2, 'sine'); noiseHit(0.7, 0.3, 1800, 60); float(null, label); FX.bigHit = 1; if (Math.random() < 0.6) injure(); }
+
+  // ---------- med bay ----------
+  // injuries come from hull hits, sustained damage, thin air and the fleet; patients fade until treated
+  function injure(kind) {
+    if (G.over || G.injCd > 0) return;
+    const ok = CREW.filter(c => G.crew[c.id].state === 'ok');
+    if (!ok.length) return;
+    const c = ok[Math.floor(Math.random() * ok.length)], m = G.crew[c.id];
+    kind = kind || ['burns', 'fracture', 'concussion'][Math.floor(Math.random() * 3)];
+    Object.assign(m, { state: 'injured', cond: 100, inj: kind, need: INJ[kind].steps * TREAT, done: 0, bed: freeBed() });
+    G.injCd = 6;
+    say(`Medical: ${c.name} (${c.role.toLowerCase()}) hurt: ${INJ[kind].name.toLowerCase()}. ${c.down} until treated.`);
+    tone(988, 0.12, 0.04, 'sine'); tone(988, 0.12, 0.04, 'sine', 0.18); tone(784, 0.3, 0.04, 'sine', 0.36);
+  }
+  function freeBed() { for (let i = 0; i < BEDS; i++) if (!CREW.some(c => G.crew[c.id].bed === i && G.crew[c.id].state !== 'ok' && G.crew[c.id].state !== 'lost')) return i; return -1; }
+  const patientIn = i => CREW.find(c => G.crew[c.id].bed === i && (G.crew[c.id].state === 'injured' || G.crew[c.id].state === 'recovering'));
+  function medStep(dt) {
+    G.injCd = Math.max(0, G.injCd - dt);
+    // sustained hull damage and thin air also hurt people
+    G.dmgAcc += G.dmgRate * dt;
+    if (G.dmgAcc >= 8) { G.dmgAcc = 0; injure(); }
+    G.hypoxT = ratio('life') < 0.7 ? G.hypoxT + dt : Math.max(0, G.hypoxT - dt);
+    if (G.hypoxT >= 8) { G.hypoxT = 0; injure('hypoxia'); }
+    const air = clamp(ratio('life'), 0.5, 1); // good life support slows decline and speeds treatment
+    // treatment only continues while you stay at the bed
+    if (G.treat) { const s = nearStation(); if (!s || s.type !== 'bed' || !patientIn(s.bed) || patientIn(s.bed).id !== G.treat) G.treat = null; }
+    CREW.forEach(c => {
+      const m = G.crew[c.id];
+      if (m.state === 'injured') {
+        if (m.bed < 0) m.bed = freeBed();
+        if (G.treat === c.id) {
+          m.done += dt * air;
+          if (m.done >= m.need) { m.state = 'recovering'; m.rec = RECOVER; G.treat = null; G.healed++; say(`${c.name} is stable and resting. Back on duty in ${RECOVER}s.`); tone(660, 0.15, 0.05, 'sine'); tone(880, 0.25, 0.05, 'sine', 0.15); }
+          return;
+        }
+        const was = m.cond;
+        m.cond -= dt * 100 / G.D.die * (air < 0.85 ? 1.5 : 1) * (m.bed < 0 ? 1.3 : 1);
+        if (was >= 25 && m.cond < 25) { say(`Medical: ${c.name} is critical!`); tone(1200, 0.1, 0.05, 'square'); tone(1200, 0.1, 0.05, 'square', 0.2); }
+        if (m.cond <= 0) { m.state = 'lost'; m.bed = -1; G.lost++; say(`We lost ${c.name}. ${c.down} for the rest of the shift.`); tone(110, 1.2, 0.12, 'sine'); }
+      } else if (m.state === 'recovering') {
+        m.rec -= dt;
+        if (m.rec <= 0) { m.state = 'ok'; m.bed = -1; m.inj = null; say(`${c.name} is back at their post.`); }
+      }
+    });
+  }
   function float(sysId, text) { G.floats.push({ x: 7.5, y: sysId ? 1.2 : 7.5, text, t: 1.8 }); }
 
   function movePlayer(dt) {
@@ -759,6 +823,19 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       }
       case 'post':
         say(s.soon); return;
+      case 'medcon': {
+        const hurt = CREW.filter(c => G.crew[c.id].state !== 'ok');
+        say(hurt.length ? hurt.map(c => `${c.name}: ${G.crew[c.id].state}`).join(' · ') : 'All five crew fit for duty.'); return;
+      }
+      case 'bed': {
+        const c = patientIn(s.bed);
+        if (!c) { say('Empty bed.'); return; }
+        const m = G.crew[c.id];
+        if (m.state === 'recovering') { say(`${c.name} is resting. Back on duty in ${Math.ceil(m.rec)}s.`); return; }
+        if (G.treat === c.id) { G.treat = null; say(`Stopped treating ${c.name}. Progress is kept.`); return; }
+        G.treat = c.id; G.p.path = null; G.p.dest = null; click();
+        say(`Treating ${c.name}: ${INJ[m.inj].name.toLowerCase()}. Stay at the bed.`); return;
+      }
       case 'gunnery':
         if (G.man) unman(); else if (p.hold) say('Put down what you are carrying first.'); else man();
         return;
@@ -780,7 +857,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       ? `The jump drive fired with the hull at ${Math.round(G.hull)}%. The bridge sends its thanks to engineering.`
       : `The hull gave out with ${fmtT(G.jump)} left on the jump drive.`;
     const s = document.createElement('div'); s.className = 'stats';
-    s.textContent = `Shift ${fmtT(G.t)} · Breakers tripped ${G.trips} · Parts repaired ${G.fixed} · Kills ${G.kills} · Systems short of power ${Math.round(G.under)} s`;
+    s.textContent = `Shift ${fmtT(G.t)} · Breakers tripped ${G.trips} · Parts repaired ${G.fixed} · Kills ${G.kills} · Crew treated ${G.healed}, lost ${G.lost} · Systems short of power ${Math.round(G.under)} s`;
     const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = 'New shift'; b.addEventListener('click', newGame);
     const c = document.createElement('button'); c.className = 'btn'; c.textContent = 'Change difficulty'; c.addEventListener('click', () => { $('#endBox').hidden = true; $('#startBox').hidden = false; });
     const row = document.createElement('div'); row.className = 'seg'; row.append(b, c);
@@ -996,7 +1073,26 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     const c = ctx, [tx, ty] = s.tile;
     const ol = hl ? COL.hazard : null;
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    if (s.type === 'post' || s.type === 'gunnery') {
+    if (s.type === 'bed') {
+      // a bed, with its patient: colour shows how they're doing; the bar above is their condition (or treatment)
+      const b = box(c, tx + 0.06, 0.06, 1.88, 1.88, 0.55, '#c9d1d8', '#7d8994', ol);
+      s.rect = { x: b.x, y: b.y - ts * 0.5, w: b.w, h: b.bottom - b.y + ts * 0.5 };
+      const td = b.faceY - b.y; c.fillStyle = '#eef2f5'; c.fillRect(b.x + b.w * 0.06, b.y + td * 0.12, b.w * 0.18, td * 0.76);
+      const p = patientIn(s.bed);
+      if (!p) { c.fillStyle = rgba(COL['c-life'], .35); c.fillRect(b.x + b.w * 0.3, b.y + td * 0.12, b.w * 0.64, td * 0.76); return; }
+      const m = G.crew[p.id], crit = m.state === 'injured' && m.cond < 25;
+      const skin = m.state === 'recovering' ? COL['c-life'] : crit ? COL.bad : m.cond < 50 ? COL.hazard : COL['c-shields'];
+      c.fillStyle = rgba(skin, crit && Math.sin(now / 150) > 0 ? 0.9 : 0.6); c.fillRect(b.x + b.w * 0.3, b.y + td * 0.15, b.w * 0.64, td * 0.7);
+      c.fillStyle = '#e8edf1'; c.beginPath(); c.arc(b.x + b.w * 0.15, b.y + td * 0.5, td * 0.22, 0, Math.PI * 2); c.fill();
+      const bw = b.w * 0.8, bx = b.x + b.w * 0.1, by = b.y - ts * 0.22;
+      c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(bx, by, bw, 5);
+      const v = m.state === 'recovering' ? 1 : G.treat === p.id ? m.done / m.need : m.cond / 100;
+      c.fillStyle = m.state === 'recovering' ? COL.good : G.treat === p.id ? COL['c-life'] : skin; c.fillRect(bx, by, bw * clamp(v, 0, 1), 5);
+      c.fillStyle = COL.fg; c.font = `600 ${Math.max(8, ts * 0.19)}px Barlow, sans-serif`;
+      c.fillText(`${p.name.toUpperCase()} · ${m.state === 'recovering' ? 'RESTING' : G.treat === p.id ? 'TREATING' : INJ[m.inj].name.toUpperCase()}`, b.x + b.w / 2, by - ts * 0.18);
+      return;
+    }
+    if (s.type === 'post' || s.type === 'gunnery' || s.type === 'medcon') {
       // a station console: its system's power bar, AUTO (or MANUAL while you are at the guns)
       const st = G.sys[s.sys], col = sysColor(s.sys);
       const b = box(c, tx + 0.05, ty + 0.1, 0.9, 0.7, 1.15, '#34404c', '#28323c', ol);
@@ -1004,7 +1100,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       const pad = b.w * 0.1, sw = b.w - pad * 2, sh = b.faceH * 0.45, sy = b.faceY + b.faceH * 0.12;
       c.fillStyle = '#081016'; c.fillRect(b.x + pad, sy, sw, sh);
       c.fillStyle = col; c.fillRect(b.x + pad + 2, sy + sh * 0.62, clamp(ratio(s.sys), 0, 1) * (sw - 4), sh * 0.22);
-      c.font = `600 ${Math.max(8, ts * 0.18)}px 'Share Tech Mono', monospace`; c.fillText(s.type === 'gunnery' && G.man ? 'MANUAL' : 'AUTO', b.x + b.w / 2, sy + sh * 0.3);
+      c.font = `600 ${Math.max(8, ts * 0.18)}px 'Share Tech Mono', monospace`; c.fillText(s.type === 'medcon' ? `CREW ${CREW.filter(x => G.crew[x.id].state === 'ok').length}/5` : s.type === 'gunnery' && G.man ? 'MANUAL' : 'AUTO', b.x + b.w / 2, sy + sh * 0.3);
       c.fillStyle = st.demand - st.delivered > 0.5 ? COL.bad : COL.good; c.beginPath(); c.arc(b.x + b.w / 2, b.faceY + b.faceH * 0.78, ts * 0.07, 0, Math.PI * 2); c.fill();
       c.fillStyle = col; c.font = `700 ${Math.max(9, ts * 0.24)}px Oxanium, sans-serif`;
       c.fillText(s.label.toUpperCase(), b.x + b.w / 2, b.y - ts * 0.2);
@@ -1278,7 +1374,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       FX.nextTurret -= dt;
       if (tgts.length && r > 0.3 && FX.nextTurret <= 0) {
         FX.nextTurret = 1.5 / r;
-        const t = tgts[0].k === 't' ? tgts[0] : tgts[Math.floor(Math.random() * tgts.length)], at = targetXY(t, g), hit = Math.random() < 0.55;
+        const t = tgts[0].k === 't' ? tgts[0] : tgts[Math.floor(Math.random() * tgts.length)], at = targetXY(t, g), hit = Math.random() < (crewDown('gunner') ? 0.3 : 0.55);
         FX.bolts.push({ x: muzzle(g).x, y: muzzle(g).y, tx: at.x + (hit ? 0 : rnd(-30, 30)), ty: at.y + (hit ? 0 : rnd(-30, 30)), t: 0, dur: 0.2, col: COL['c-weapons'], auto: hit ? t : null });
         tone(1500, 0.04, 0.012, 'square');
       }
@@ -1676,7 +1772,12 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       const n = FX.fighters.filter(f => !f.leave).length + FX.drones.length + FX.torps.length;
       return n ? [`${n} target${n > 1 ? 's' : ''}`, true] : ['Auto turret', false];
     }
-    if (id === 'med') return ['No patients', false];
+    if (id === 'med') {
+      const hurt = CREW.filter(c => G.crew[c.id].state === 'injured');
+      if (!hurt.length) return [CREW.some(c => G.crew[c.id].state === 'recovering') ? 'Patients resting' : 'No patients', false];
+      const crit = hurt.filter(c => G.crew[c.id].cond < 25).length;
+      return [`${hurt.length} injured${crit ? ` · ${crit} critical` : ''}`, true];
+    }
     return ['', false];
   }
   function chipFor(st) {
@@ -1712,7 +1813,12 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       : e.type === 'spool' ? `<li class="spool"><div>${e.name}<small>Engines +18 MW until the jump</small></div><span>${Math.round(clamp(ratio('engines'), 0, 1) * 100)}% charge rate</span></li>`
       : e.type === 'fleet' ? `<li><div>${e.name}<small>${CRISIS.waves[e.wave].say}</small></div><span>wave ${e.wave + 1}/3 · ${Math.ceil(e.left)}s</span></li>`
       : `<li>${e.name}<span>${Math.ceil(e.left)}s left</span></li>`).join('');
-    const parts = Object.keys(PART).filter(id => G.sys[id].damaged).map(id => `<li class="part">${PART[id]} damaged<span>${partWhere(id)}</span></li>`).join('');
+    const crewLi = CREW.filter(c => G.crew[c.id].state === 'injured' || G.crew[c.id].state === 'lost').map(c => {
+      const m = G.crew[c.id];
+      return m.state === 'lost' ? `<li class="crew lost">${c.name} lost<small>${c.down}</small></li>`
+        : `<li class="crew"><div>${c.name} · ${INJ[m.inj].name.toLowerCase()}<small>${c.down}</small></div><span>${G.treat === c.id ? 'treating ' + Math.floor(m.done / m.need * 100) + '%' : Math.max(0, Math.round(m.cond)) + '%'}</span></li>`;
+    }).join('');
+    const parts = crewLi + Object.keys(PART).filter(id => G.sys[id].damaged).map(id => `<li class="part">${PART[id]} damaged<span>${partWhere(id)}</span></li>`).join('');
     al.innerHTML = (ev || '<li class="none">No active threats</li>') + parts;
     SYS.forEach(s => {
       const st = G.sys[s.id], e = sysEls[s.id];
@@ -1743,9 +1849,15 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       e.b.setAttribute('aria-label', `${ROOMS[id].name}${id === G.room ? ', you are here' : ''}${note ? ', ' + note : ''}`);
     }
     const s = nearStation();
-    const sig = s && !G.over ? s.room + s.type : null, cardKey = (sig || 'idle-' + G.room) + (G.man || '');
+    const sig = s && !G.over ? s.room + s.type + (s.bed ?? '') : null, cardKey = (sig || 'idle-' + G.room) + (G.man || '') + (G.treat || '');
     if (cardKey !== lastStation) { lastStation = cardKey; buildStationCard(sig ? s : null); }
-    if (s && s.type === 'gunnery') {
+    if (s && s.type === 'bed') {
+      const p = patientIn(s.bed), m = p && G.crew[p.id];
+      $('#stationCard .state').textContent = !p ? 'Empty bed.' : m.state === 'recovering' ? `${p.name} (${p.role.toLowerCase()}) resting. Back on duty in ${Math.ceil(m.rec)}s.`
+        : `${p.name} (${p.role.toLowerCase()}) · ${INJ[m.inj].name.toLowerCase()} · condition ${Math.max(0, Math.round(m.cond))}% · treatment ${Math.floor(m.done / m.need * 100)}% of ${m.need}s${G.treat === p.id ? ' · treating now' : ''}. While hurt: ${p.down}.`;
+    } else if (s && s.type === 'medcon') {
+      $('#stationCard .state').innerHTML = CREW.map(c => { const m = G.crew[c.id]; return `${c.name}, ${c.role.toLowerCase()}: <b>${m.state === 'ok' ? 'on duty' : m.state === 'injured' ? `injured (${Math.max(0, Math.round(m.cond))}%)` : m.state}</b>`; }).join('<br>');
+    } else if (s && s.type === 'gunnery') {
       const w = G.sys.weapons, rate = w.tripped || w.delivered < 0.5 ? 0 : clamp(ratio('weapons'), 0, 1.2);
       $('#stationCard .state').textContent = `Charges ${Math.floor(G.gun.charge)}/3 · recharging at ${Math.round(rate * 100)}% (weapons power)${w.damaged ? ' · turret damaged: shots spray' : ''}.`;
     } else if (s && s.type === 'post') $('#stationCard .state').textContent = `${SYS.find(x => x.id === s.sys).name}: ${Math.round(G.sys[s.sys].delivered)} of ${Math.round(G.sys[s.sys].demand)} MW.`;
@@ -1765,6 +1877,8 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       else if (G.cool < 25) pr = 'Coolant low and output dropping. Fetch a canister from Storage and swap it at the coolant port.';
       else if (G.events.some(e => e.type === 'spool' && e.eta <= 0) && ratio('engines') < 0.97) pr = 'Jump spool stalling. The drive only charges as fast as the engines are powered.';
       else if (SYS.some(x => G.sys[x.id].tripped)) pr = 'Breaker tripped. Reset it at the breaker panel in Engineering.';
+      else if (G.treat) pr = `Treating ${CREW.find(c => c.id === G.treat).name}. Stay at the bed; moving away pauses treatment.`;
+      else if (CREW.some(c => G.crew[c.id].state === 'injured' && G.crew[c.id].cond < 25)) pr = `${CREW.find(c => G.crew[c.id].state === 'injured' && G.crew[c.id].cond < 25).name} is critical. Get to the Med bay!`;
       else if (G.squeeze) pr = 'Repair bay is taking 12 MW. Systems are getting less than you set.';
       else if (G.p.hold && G.p.hold.startsWith('broken_')) pr = `Carrying a damaged ${PART[G.p.hold.slice(7)].toLowerCase()}. Put it in the repair bay.`;
       else if (G.p.hold && G.p.hold.startsWith('fixed_')) pr = `Take the repaired ${PART[G.p.hold.slice(6)].toLowerCase()} to the cargo lift to install it.`;
@@ -1773,6 +1887,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       else if (G.p.hold && G.p.hold.startsWith('spent')) pr = 'Carrying a spent item. The disposal chute is in Storage.';
       else if (G.p.hold === 'freshFuel' || G.p.hold === 'freshCool') pr = `Carrying fresh ${G.p.hold === 'freshFuel' ? 'fuel' : 'coolant'}. Swap it at the reactor in Engineering.`;
       else if (G.man === 'gunnery') pr = G.gun.charge < 1 ? 'Recharging. More weapons power means faster shots.' : 'At the guns: aim on the external camera, click or Space to fire, X to leave.';
+      else if (CREW.some(c => G.crew[c.id].state === 'injured')) pr = `${CREW.find(c => G.crew[c.id].state === 'injured').name} is injured and waiting in the Med bay.`;
       else if (G.trayFuel && G.fuel < 50) pr = 'A spent rod is still on the fuel port tray. Dispose of it before the next swap.';
     }
     $('#prompt').textContent = pr;
@@ -1784,11 +1899,11 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     if (!s) { card.classList.add('idle'); card.innerHTML = `<h3>Station · ${ROOMS[G ? G.room : 'eng'].name}</h3><p class="hint">Walk up to the breaker panel, the reactor ports, the repair bay or cargo lift (Engineering), or the racks and disposal chute (Storage) to use them.</p>`; return; }
     card.classList.remove('idle');
     const t = document.createElement('div'); t.className = 'title'; t.textContent = s.label; card.append(t);
-    const labels = { breaker: 'Reset tripped breakers', fuelport: 'Use fuel port', coolport: 'Use coolant port', fuelrack: 'Take or return a rod', coolrack: 'Take or return coolant', chute: 'Dispose of spent item', bay: 'Use repair bay', lift: 'Use cargo lift', post: 'Check station', gunnery: G && G.man ? 'Leave the guns (X)' : 'Take the guns' };
+    const labels = { breaker: 'Reset tripped breakers', fuelport: 'Use fuel port', coolport: 'Use coolant port', fuelrack: 'Take or return a rod', coolrack: 'Take or return coolant', chute: 'Dispose of spent item', bay: 'Use repair bay', lift: 'Use cargo lift', post: 'Check station', medcon: 'Read roster', bed: G && G.treat ? 'Stop treating' : 'Treat patient', gunnery: G && G.man ? 'Leave the guns (X)' : 'Take the guns' };
     const b = document.createElement('button'); b.className = 'btn'; b.textContent = labels[s.type]; b.addEventListener('click', use);
     const h = document.createElement('div'); h.className = 'hint'; h.innerHTML = 'or press <kbd>Space</kbd>';
     card.append(b, h);
-    if (s.type === 'bay' || s.type === 'lift' || s.type === 'post' || s.type === 'gunnery') { const st = document.createElement('div'); st.className = 'state hint'; card.append(st); }
+    if (s.type === 'bay' || s.type === 'lift' || s.type === 'post' || s.type === 'gunnery' || s.type === 'bed' || s.type === 'medcon') { const st = document.createElement('div'); st.className = 'state hint'; card.append(st); }
   }
   function hold(btn, fn) {
     let iv = null, to = null;
