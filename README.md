@@ -4,7 +4,7 @@ You are the chief engineer of a starship. Keep the reactor's power flowing to Sh
 
 Open `index.html` in a browser to play. No build step.
 
-- Set each system's power from the power panel, wherever you are on the ship (1–5 picks a system, Q/E adjusts it, R matches the load).
+- Set each system's power from the power strip under the two views, wherever you are on the ship: each system has its own − / + buttons, or press 1–5 to pick one, Q/E to adjust it and R to match the load. The strip's header warns when the ship needs more than the reactor gives.
 - Walk the deck (WASD/arrows, click, or click a room on the deck map): Engineering opens onto a corridor leading to Storage, the Med bay, the Bridge and Weapons. Every station can be run by hand:
 - Take the helm on the Bridge to fly the ship on the external camera (W/S or mouse). During evasive maneuvers, gravity wells and asteroid fields, staying inside the course band halves the alert's engine demand and, held long enough, ends it early. Asteroids that reach the hull damage it unless shields are up.
 - Treat injured crew in the Med bay. Hull hits, sustained damage, thin air and the fleet's waves injure the five crew; while one is hurt their post suffers (more engine demand, a worse auto-turret, slower hull repair, shorter warnings, or faster breaker trips). Stand at a patient's bed and press Space to treat them before their condition runs out, or lose them for the rest of the shift.
@@ -18,6 +18,9 @@ Open `index.html` in a browser to play. No build step.
 
 ## Sound
 Everything is synthesized with Web Audio. Ambient sound follows the ship: the reactor hum tracks load, vents follow life support, a buzz warns of a breaker about to trip, welding crackles in the repair bay, and the jump drive spools up over the last 45 seconds. Sonar pings mark unknown contacts, and a klaxon sounds when the hull is below 40%.
+
+## Feedback
+Kills explode with a shockwave and pop-up text (with double and triple kill streaks), the cruiser goes down in a chain of blasts and a white flash, and clearing a wave, flying a course, saving a crew member or installing a repaired part each get a big callout on the camera and a sound sting. Manual shots show hit markers or MISS.
 
 ## Screen
 Split screen: the room you are in, in a 3/4 view, on the left, and an external camera of the ship on the right. The ship view shows what your power choices do: shield bubble strength, turret fire, engine flame, cabin lights, hull scorch marks, repair drones, and the threats from each bridge alert (fighters, asteroids, torpedoes, solar flares, boarding drones, gravity wells, hull breaches).
