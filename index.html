@@ -48,6 +48,17 @@ canvas#room { background: #0b0f13; touch-action: none; cursor: pointer; }
 canvas#ship { background: #05070b; touch-action: none; }
 .prompt { min-height: 22px; font-family: var(--f-mono); font-size: 14px; color: var(--hazard); }
 
+.sitrep { align-items: flex-start; background: rgba(5,8,11,.72); }
+.sitrep .panel { width: min(760px, 100%); gap: 10px; }
+.sr-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.sr-top h2 { font-size: 22px; }
+.sr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+.sr-grid section { background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+.sr-grid h4 { margin: 0 0 4px; font: 600 11px var(--f-display); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.sr-grid ul, .sr-todo { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.sr-todo { background: color-mix(in srgb, var(--hazard) 10%, transparent); border: 1px solid var(--hazard); border-radius: 6px; padding: 8px 10px 8px 28px; }
+.sr-bad { color: var(--bad); } .sr-warn { color: var(--hazard); } .sr-ok { color: var(--good); } .sr-dim { color: var(--muted); }
+.ps-pause { padding: 3px 10px; font-size: 12px; }
 .overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(5,8,11,.35); border-radius: 8px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; width: min(520px, 100%); max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.55); }
 .panel h2 { font-family: var(--f-display); font-weight: 800; font-size: 28px; margin: 0; line-height: 1; text-transform: uppercase; }
@@ -155,7 +166,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       <h1>Engine Room</h1>
     </div>
     <div class="hdr-right">
-      <button class="btn" id="pause">Pause</button>
+      <button class="btn" id="pause">Pause (P)</button>
       <button class="btn" id="mute" aria-pressed="false">Sound on</button>
     </div>
   </header>
@@ -192,13 +203,20 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
         </div>
         <p class="hint" id="diffNote"></p>
         <button class="btn primary" id="start">Start shift</button>
-        <p class="hint">Move with <kbd>WASD</kbd> or arrows, click where to go, or pick a room on the deck map. <kbd>Space</kbd> uses a station. <kbd>P</kbd> pauses.</p>
+        <p class="hint">Move with <kbd>WASD</kbd> or arrows, click where to go, or pick a room on the deck map. <kbd>Space</kbd> uses a station. <kbd>P</kbd> pauses with a situation report (you can still change power while paused).</p>
       </div>
     </div>
     <div class="overlay" id="endBox" hidden><div class="panel" id="endPanel"></div></div>
+    <div class="overlay sitrep" id="pauseBox" hidden>
+      <div class="panel">
+        <div class="sr-top"><h2>Paused · situation report</h2><button class="btn primary" id="resume">Resume (P)</button></div>
+        <p class="hint">Time is stopped. You can still set power on the strip below; the new settings take effect when you resume.</p>
+        <div id="sitrep"></div>
+      </div>
+    </div>
   </section>
   <div class="pstrip" id="pstrip" aria-label="Power distribution">
-    <div class="ps-head"><b>Power</b><span id="psFree"></span><span class="hint"><kbd>1</kbd>–<kbd>5</kbd> pick · <kbd>Q</kbd>/<kbd>E</kbd> adjust · <kbd>R</kbd> match</span></div>
+    <div class="ps-head"><button class="btn ps-pause" id="pause2" aria-label="Pause and see a situation report">❚❚ Pause (P)</button><b>Power</b><span id="psFree"></span><span class="hint"><kbd>1</kbd>–<kbd>5</kbd> pick · <kbd>Q</kbd>/<kbd>E</kbd> adjust · <kbd>R</kbd> match</span></div>
     <div class="ps-row" id="systems"></div>
   </div>
   <div class="prompt" id="prompt" role="status" aria-live="polite"></div>
@@ -240,6 +258,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       <li><b>Listen.</b> The reactor hum rises with load and spins down if it goes offline. A buzz means a breaker is about to trip. If the air vents go quiet, life support is short of power. A sonar ping is an unknown contact; a two-tone klaxon means the hull is below 40%. The jump drive whines louder as it nears full charge.</li>
       <li><b>Reactor.</b> Output is tight (80 MW on Cadet, 66 on Engineer, 65 on Chief), so big alerts force you to choose who goes short. Every station helps: kills, a held course and healthy crew all cut what the ship needs. Total allocation can't exceed reactor output. Low coolant cuts output; an empty fuel rod shuts it down.</li>
       <li><b>Refuelling.</b> Fresh fuel rods and coolant canisters are in Storage. When the rod is below 40%, bring a fresh one to the fuel port (left side of the reactor) and swap it. The spent rod is ejected automatically, and the reactor re-primes for a few seconds with no output, so pick a quiet moment. Coolant works the same way on the right side, and output drops to 45% while it re-primes.</li>
+      <li><b>Pause</b> (<kbd>P</kbd>, <kbd>Esc</kbd> or the Pause buttons) stops time and shows a situation report: threats and their countdowns, power needed against what the reactor gives, which systems are short, injured crew, the ship's state, and a short list of what to do next. You can still change power on the strip while paused, so you can plan, set up, then resume.</li>
       <li><b>Grading.</b> At the end of a shift you get a score out of 100: hull left (40), crew kept (25), kills and maneuvers flown (15), discipline, meaning few breaker trips and little time short of power (10), and 10 for destroying the cruiser. 90+ is S, 75 A, 60 B, 45 C, below that D; losing the ship is F. Your best per difficulty is kept on the start screen.</li>
       <li><b>Cadet</b> keeps the Bridge and Med bay sealed (no course flying, no injuries) so you can learn power, refuelling, repairs and the guns first. Engineer and Chief open the whole deck.</li>
       <li><b>Repair</b> needs power whenever the hull is damaged. Powered repair slowly restores the hull.</li>
@@ -403,7 +422,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     };
     resetFX(); $('#roomTag').textContent = ROOMS.eng.name; lastStation = undefined;
     $('#startBox').hidden = true; $('#endBox').hidden = true;
-    paused = false; $('#pause').textContent = 'Pause';
+    paused = false; $('#pause').textContent = 'Pause (P)'; $('#pause2').textContent = '❚❚ Pause (P)'; $('#pauseBox').hidden = true;
   }
 
   // ---------- sound ----------
@@ -801,7 +820,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   let msgT = 0, msg = '';
   function say(m) { msg = m; msgT = 2.2; }
   function adjust(delta) {
-    if (!G || G.over || paused) return;
+    if (!G || G.over || !$('#startBox').hidden) return; // allowed while paused: plan, then resume
     const st = G.sys[G.sel];
     const free = capacity() - bayLoad() - (allocSum() - st.alloc);
     let v = clamp(st.alloc + delta, 0, MAXALLOC);
@@ -809,7 +828,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     st.alloc = v; click();
   }
   function matchLoad() {
-    if (!G || G.over || paused) return;
+    if (!G || G.over || !$('#startBox').hidden) return;
     const st = G.sys[G.sel];
     let target = 0;
     if (st.demand > 0) target = Math.min(Math.ceil(st.demand / (st.damaged ? EFF : 1)) + 1, Math.floor(limitOf(st.demand)));
@@ -2056,6 +2075,73 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     }
     $('#prompt').textContent = pr;
     sc.style.cursor = G.man === 'gunnery' ? 'crosshair' : G.man === 'helm' ? 'ns-resize' : 'default';
+    if (paused && !G.over) sitrep();
+  }
+  // ---------- pause: situation report ----------
+  function sitrep() {
+    const cap = capacity(), need = Math.round(SYS.reduce((a, x) => a + G.sys[x.id].demand, 0) + bayLoad()), set = Math.round(allocSum() + bayLoad());
+    const esc = t => String(t).replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
+    const li = (cls, t) => `<li class="${cls}">${esc(t)}</li>`;
+    const sysName = id => SYS.find(x => x.id === id).name;
+    // threats
+    const threats = G.events.map(e => {
+      const adds = Object.entries(e.add || {}).filter(([, v]) => v > 0).map(([k, v]) => `${sysName(k)} +${Math.round(v)}`).join(', ');
+      if (e.scan > 0) return li('sr-dim', `Unknown contact (${e.hint}), still identifying`);
+      if (e.eta > 0) return li('sr-warn', `${e.name} in ${Math.ceil(e.eta)}s${adds ? ` · needs ${adds} MW` : ''}`);
+      if (e.type === 'spool') return li('sr-warn', `Jump spool: engines +18 MW, charging at ${Math.round(clamp(ratio('engines'), 0, 1) * 100)}%`);
+      return li('sr-bad', `${e.name}${e.type === 'fleet' ? ` (wave ${e.wave + 1}/3)` : ''} · ${Math.ceil(e.left)}s left${adds ? ` · needs ${adds} MW` : ''}`);
+    }).join('') || li('sr-ok', 'No threats on sensors');
+    // power
+    const shortS = SYS.filter(x => G.sys[x.id].demand - G.sys[x.id].delivered > 0.5).map(x => `${x.name} ${Math.round(G.sys[x.id].delivered)}/${Math.round(G.sys[x.id].demand)}`);
+    const over = SYS.filter(x => !G.sys[x.id].tripped && G.sys[x.id].alloc > limitOf(G.sys[x.id].demand)).map(x => x.name);
+    const power = [
+      li(need > cap ? 'sr-bad' : 'sr-ok', `Reactor ${Math.round(cap)} MW · ship needs ${need} · you've set ${set}`),
+      shortS.length ? li('sr-bad', `Short: ${shortS.join(', ')}`) : li('sr-ok', 'Every system has what it needs'),
+      ...SYS.filter(x => G.sys[x.id].tripped).map(x => li('sr-bad', `${x.name} breaker tripped (reset in Engineering)`)),
+      ...over.map(x => li('sr-warn', `${x} is above its breaker limit`)),
+      G.bay.part && !G.bay.done ? li('sr-dim', `Repair bay drawing ${BAYDRAW} MW`) : ''
+    ].join('');
+    // crew
+    const crew = CREW.map(c => {
+      const m = G.crew[c.id];
+      if (m.state === 'ok') return '';
+      if (m.state === 'lost') return li('sr-dim', `${c.name} lost · ${c.down}`);
+      if (m.state === 'recovering') return li('sr-ok', `${c.name} resting, back in ${Math.ceil(m.rec)}s`);
+      return li(m.cond < 25 && !(m.stab > 0) ? 'sr-bad' : 'sr-warn', `${c.name} (${c.role.toLowerCase()}) · ${INJ[m.inj].name.toLowerCase()} · ${m.stab > 0 ? `stable ${Math.ceil(m.stab)}s` : Math.max(0, Math.round(m.cond)) + '%'} · ${c.down}`);
+    }).join('') || li('sr-ok', isOpen('med') ? 'All five crew on duty' : 'Med bay sealed on Cadet');
+    // ship
+    const ship = [
+      li(G.hull < 40 ? 'sr-bad' : G.hull < 70 ? 'sr-warn' : 'sr-ok', `Hull ${Math.round(G.hull)}%`),
+      li('sr-dim', `Jump drive ${Math.round(clamp(1 - G.jump / G.D.time, 0, 1) * 100)}% · ${fmtT(G.jump)} to go`),
+      li(G.fuel < 40 ? 'sr-warn' : 'sr-dim', `Fuel ${Math.round(G.fuel)}% · coolant ${Math.round(G.cool)}% · spares ${G.spareFuel} rods, ${G.spareCool} coolant`),
+      ...Object.keys(PART).filter(id => G.sys[id].damaged).map(id => li('sr-warn', `${PART[id]} damaged (${partWhere(id) || 'on the way'})`)),
+      li('sr-dim', `You: ${ROOMS[G.room].name}${G.man ? `, at the ${G.man === 'helm' ? 'helm' : 'guns'}` : ''}${G.p.hold ? ', carrying something' : ''}`)
+    ].join('');
+    // suggestions, most urgent first
+    const todo = [];
+    if (G.fuel <= 0) todo.push('Reactor is out of fuel: bring a rod from Storage now.');
+    const crit = CREW.find(c => G.crew[c.id].state === 'injured' && G.crew[c.id].cond < 25 && !(G.crew[c.id].stab > 0));
+    if (crit) todo.push(`${crit.name} is critical: get to the Med bay and stabilize or treat them.`);
+    if (SYS.some(x => G.sys[x.id].tripped)) todo.push('Reset the tripped breaker in Engineering.');
+    if (over.length) todo.push(`Turn ${over.join(' and ')} down before the breaker trips.`);
+    if (need > cap) todo.push(`The ship needs ${need - Math.round(cap)} MW more than the reactor gives: decide who goes short (life support and shields hurt most when starved).`);
+    else if (shortS.length) todo.push(`There is power to spare: raise ${shortS.map(x => x.split(' ')[0]).join(', ')} (or press R on each).`);
+    const foes = FX.fighters.filter(f => !f.leave).length + FX.drones.length + FX.torps.length;
+    if (foes && G.man !== 'gunnery') todo.push(`${foes} target${foes > 1 ? 's' : ''} outside: taking the guns in Weapons ends the attack sooner.`);
+    if (G.courseEv && G.man !== 'helm') todo.push(`${G.courseEv.name}: flying the course from the Bridge halves the engine demand.`);
+    const soon = G.events.find(e => e.scan <= 0 && e.eta > 0);
+    if (soon) todo.push(`${soon.name} hits in ${Math.ceil(soon.eta)}s: set its power now.`);
+    if (CREW.some(c => G.crew[c.id].state === 'injured') && !crit) todo.push('Injured crew are waiting in the Med bay.');
+    if (G.fuel < 40 && G.fuel > 0) todo.push('Fuel is below 40%: swap the rod in a quiet moment.');
+    if (G.cool < 40) todo.push('Coolant is below 40%: swap the canister in a quiet moment.');
+    if (G.bay.done) todo.push('A repaired part is ready in the repair bay.'); else if (G.lift.length) todo.push('A damaged part is waiting at the cargo lift.');
+    $('#sitrep').innerHTML = `${todo.length ? `<ol class="sr-todo">${todo.slice(0, 4).map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : '<p class="sr-ok">Nothing urgent. A good moment to refuel or get ahead.</p>'}
+      <div class="sr-grid">
+        <section><h4>Threats</h4><ul>${threats}</ul></section>
+        <section><h4>Power</h4><ul>${power}</ul></section>
+        <section><h4>Crew</h4><ul>${crew}</ul></section>
+        <section><h4>Ship</h4><ul>${ship}</ul></section>
+      </div>`;
   }
   // the station card's status line; a detached stand-in when the card has none (e.g. once the shift is over)
   const cardState = () => $('#stationCard .state') || document.createElement('div');
@@ -2145,11 +2231,14 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   });
   function togglePause() {
     if (!G || G.over || !$('#startBox').hidden) return;
-    paused = !paused; $('#pause').textContent = paused ? 'Resume' : 'Pause';
-    if (paused) { msg = 'Paused. Press P to resume.'; msgT = 1; } else msgT = 0;
+    paused = !paused; $('#pause').textContent = paused ? 'Resume (P)' : 'Pause (P)'; $('#pause2').textContent = paused ? '▶ Resume (P)' : '❚❚ Pause (P)';
+    $('#pauseBox').hidden = !paused; keys.clear();
+    if (paused) { sitrep(); msg = 'Paused. Change power if you like, then press P to resume.'; msgT = 1; } else msgT = 0;
     if (ac) (paused ? ac.suspend() : ac.resume()).catch(() => {});
   }
   $('#pause').addEventListener('click', togglePause);
+  $('#pause2').addEventListener('click', togglePause);
+  $('#resume').addEventListener('click', togglePause);
   function showMute() { $('#mute').textContent = muted ? 'Sound off' : 'Sound on'; $('#mute').setAttribute('aria-pressed', String(muted)); }
   try { muted = localStorage.getItem('engineRoom.muted') === '1'; } catch (e) { /* storage unavailable */ }
   showMute();
