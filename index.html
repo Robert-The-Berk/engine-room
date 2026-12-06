@@ -59,6 +59,7 @@ canvas#ship { background: #05070b; touch-action: none; }
 .sr-todo { background: color-mix(in srgb, var(--hazard) 10%, transparent); border: 1px solid var(--hazard); border-radius: 6px; padding: 8px 10px 8px 28px; }
 .sr-bad { color: var(--bad); } .sr-warn { color: var(--hazard); } .sr-ok { color: var(--good); } .sr-dim { color: var(--muted); }
 .ps-pause { padding: 3px 10px; font-size: 12px; }
+#bankBtn[data-mode="save"] { border-color: var(--c-repair); color: var(--c-repair); }
 .overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(5,8,11,.35); border-radius: 8px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; width: min(520px, 100%); max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.55); }
 .panel h2 { font-family: var(--f-display); font-weight: 800; font-size: 28px; margin: 0; line-height: 1; text-transform: uppercase; }
@@ -189,6 +190,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
           <li>Too much power for a few seconds trips its breaker. Reset it at the breaker panel in Engineering.</li>
           <li>Too little power and the ship takes damage. Watch the ship to see it happen.</li>
           <li>Fresh fuel rods and coolant are in Storage, across the corridor. Swap them at the reactor before they run dry.</li>
+          <li>A power bank stores spare reactor output in quiet moments and covers shortfalls in a fight. Fill it before the fleet arrives.</li>
           <li>Every shift is graded S to F on hull, crew kept, kills and flying, discipline and the cruiser. Beat your best on each difficulty.</li>
           <li>Take the guns in the Weapons room to shoot down fighters, drones and torpedoes yourself; kills cut the power an alert needs.</li>
           <li>Take the helm on the Bridge to fly the course through maneuvers, gravity wells and asteroid fields.</li>
@@ -203,7 +205,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
         </div>
         <p class="hint" id="diffNote"></p>
         <button class="btn primary" id="start">Start shift</button>
-        <p class="hint">Move with <kbd>WASD</kbd> or arrows, click where to go, or pick a room on the deck map. <kbd>E</kbd> uses a station. <kbd>Space</kbd> pauses with a situation report (you can still change power while paused).</p>
+        <p class="hint">Move with <kbd>WASD</kbd> or arrows, click where to go, or pick a room on the deck map. <kbd>E</kbd> uses a station. <kbd>B</kbd> switches the power bank between AUTO and SAVE. <kbd>Space</kbd> pauses with a situation report (you can still change power while paused).</p>
       </div>
     </div>
     <div class="overlay" id="endBox" hidden><div class="panel" id="endPanel"></div></div>
@@ -216,7 +218,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     </div>
   </section>
   <div class="pstrip" id="pstrip" aria-label="Power distribution">
-    <div class="ps-head"><button class="btn ps-pause" id="pause2" aria-label="Pause and see a situation report">❚❚ Pause (Space)</button><b>Power</b><span id="psFree"></span><span class="hint"><kbd>1</kbd>–<kbd>5</kbd> pick · <kbd>Z</kbd>/<kbd>C</kbd> adjust · <kbd>R</kbd> match</span></div>
+    <div class="ps-head"><button class="btn ps-pause" id="pause2" aria-label="Pause and see a situation report">❚❚ Pause (Space)</button><b>Power</b><span id="psFree"></span><button class="btn ps-pause" id="bankBtn" aria-label="Switch the power bank between AUTO and SAVE">Bank: AUTO (B)</button><span class="hint"><kbd>1</kbd>–<kbd>5</kbd> pick · <kbd>Z</kbd>/<kbd>C</kbd> adjust · <kbd>R</kbd> match</span></div>
     <div class="ps-row" id="systems"></div>
   </div>
   <div class="prompt" id="prompt" role="status" aria-live="polite"></div>
@@ -256,6 +258,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       <li><b>The shift.</b> The first minute is calm. Partway through, sensors pick up an enemy fleet well before it arrives, and things go quiet beforehand. Use the lull to refuel, finish repairs and set your power. The fleet attacks in three waves, each needing different power. Afterwards you get a short breather. In the last 40 seconds the jump drive spools: engines need 18 MW extra, and the drive only charges as fast as the engines are powered.</li>
       <li><b>Breakers.</b> A system can take up to 25% more than it needs (at least 4 MW extra). Above that, its breaker warns, then trips after about 3.5 seconds. When an alert ends you get 5 seconds' grace to turn the power back down (the power panel says TURN DOWN). A tripped system gets no power until you reset it at the breaker panel in Engineering.</li>
       <li><b>Listen.</b> The reactor hum rises with load and spins down if it goes offline. A buzz means a breaker is about to trip. If the air vents go quiet, life support is short of power. A sonar ping is an unknown contact; a two-tone klaxon means the hull is below 40%. The jump drive whines louder as it nears full charge.</li>
+      <li><b>Power bank</b> (left of Engineering's back wall). It stores whatever the reactor has spare, up to 8 MW, and holds 240 MJ (it starts each shift at 30%; about 20 seconds of quiet fills it). When the ship needs more than the reactor gives, the bank covers the gap at up to 12 MW until it runs dry; a full bank lasts 20 seconds at that rate, and you can set systems above the reactor's output while it has charge. Press <kbd>B</kbd> (or the strip's Bank button) to switch between <b>AUTO</b> (charges and discharges) and <b>SAVE</b> (charges only). Use the quiet stretches to fill it, put it on SAVE when the fleet shows up on sensors, and back to AUTO when the shooting starts. Charging burns fuel like any other load.</li>
       <li><b>Reactor.</b> Output is tight (80 MW on Cadet, 66 on Engineer, 65 on Chief), so big alerts force you to choose who goes short. Every station helps: kills, a held course and healthy crew all cut what the ship needs. Total allocation can't exceed reactor output. Low coolant cuts output; an empty fuel rod shuts it down.</li>
       <li><b>Refuelling.</b> Fresh fuel rods and coolant canisters are in Storage. When the rod is below 40%, bring a fresh one to the fuel port (left side of the reactor) and swap it. The spent rod is ejected automatically, and the reactor re-primes for a few seconds with no output, so pick a quiet moment. Coolant works the same way on the right side, and output drops to 45% while it re-primes.</li>
       <li><b>Pause</b> (<kbd>Space</kbd>, also <kbd>P</kbd>, <kbd>Esc</kbd> or the Pause buttons) stops time and shows a situation report: threats and their countdowns, power needed against what the reactor gives, which systems are short, injured crew, the ship's state, and a short list of what to do next. You can still change power on the strip while paused, so you can plan, set up, then resume.</li>
@@ -287,7 +290,9 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     { id: 'engines', name: 'Engines', base: 14, w: 0.035 },
     { id: 'repair', name: 'Repair', base: 0, w: 0 }
   ];
-  const MAXALLOC = 40, TRIP = 3.5, SETTLE = 5, PRIME = 2.5; // PRIME: seconds the reactor re-primes after a swap
+  const MAXALLOC = 40, TRIP = 3.5, SETTLE = 5, PRIME = 2.5;
+  // power bank: stores the reactor's spare output (up to CHG MW) and feeds shortfalls (up to DIS MW); CAP in MJ (MW·s)
+  const BANK = { cap: 240, chg: 8, dis: 12, start: 0.3 }; // PRIME: seconds the reactor re-primes after a swap
   const PART = { shields: 'Shield emitter', weapons: 'Turret', engines: 'Thruster' };
   const EFF = 0.65, BAYDRAW = 12; // damaged systems pass 65% of their power; a working bay takes 12 MW before the consoles
   const EVENTS = [
@@ -415,7 +420,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       room: 'eng', sel: 'shields', man: null, aim: null, gun: { charge: 3 }, kills: 0, helmY: 0, helmT: 0, inBand: false, courseEv: null, lost: 0, healed: 0, treat: null, injCd: 0, dmgAcc: 0, hypoxT: 0,
       crew: Object.fromEntries(CREW.map(c => [c.id, { state: 'ok', cond: 100, inj: null, need: 0, done: 0, bed: -1, rec: 0 }])), p: { x: 7.5, y: 8.5, path: null, dest: null, hold: null, face: 1, walk: 0 },
       sys: Object.fromEntries(SYS.map(s => [s.id, { alloc: s.id === 'repair' ? 0 : s.base + 2, demand: s.base, delivered: 0, tripped: false, overload: 0, grace: 0, drift: 0, damaged: false }])),
-      fuel: 100, fuelIn: true, cool: 100, coolIn: true, spareFuel: 3, spareCool: 3, primeF: 0, primeC: 0,
+      fuel: 100, fuelIn: true, cool: 100, coolIn: true, spareFuel: 3, spareCool: 3, primeF: 0, primeC: 0, bank: BANK.cap * BANK.start, bankMode: 'auto', bankFlow: 0, bankFullSaid: false,
       lift: [], bay: { part: null, done: false }, prog: { shields: 0, weapons: 0, engines: 0 }, bayPow: 0, fixed: 0,
       crisis: null, spool: false, breatherUntil: 0,
       events: [], nextEvent: 25, trips: 0, under: 0, floats: [], shake: 0, lastHit: 0
@@ -528,6 +533,13 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   }
   const allocSum = () => SYS.reduce((a, s) => a + G.sys[s.id].alloc, 0);
   const bayLoad = () => G.bay.part && !G.bay.done ? BAYDRAW : 0;
+  // what the bank could add right now (AUTO and not empty)
+  const bankAvail = () => G.bankMode === 'auto' ? Math.min(BANK.dis, G.bank) : 0;
+  function toggleBank() {
+    if (!G || G.over || !$('#startBox').hidden) return;
+    G.bankMode = G.bankMode === 'auto' ? 'save' : 'auto'; click();
+    say(G.bankMode === 'save' ? 'Power bank on SAVE: it charges but will not discharge. Keep it for the big fight.' : 'Power bank on AUTO: it covers any shortfall, up to 12 MW, until it runs dry.');
+  }
   const limitOf = d => Math.max(d * 1.25, d + 4);
   const crewDown = id => G.crew[id].state !== 'ok';
   const tripTime = () => crewDown('mate') ? 2.5 : TRIP;
@@ -609,8 +621,14 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     const cap = capacity(), sum = allocSum(), bay = G.bay;
     G.bayPow = Math.min(bayLoad(), cap);
     const consoleCap = cap - G.bayPow;
-    const scale = sum > 0 ? Math.min(1, consoleCap / sum) : 1;
-    G.squeeze = G.bayPow > 0 && sum > consoleCap + 0.5;
+    // the bank covers a shortfall (AUTO only) or soaks up whatever the reactor has spare
+    const feed = G.bankMode === 'auto' && sum > consoleCap ? Math.min(BANK.dis, sum - consoleCap, G.bank / dt) : 0;
+    const charge = feed > 0 ? 0 : Math.min(BANK.chg, Math.max(0, consoleCap - sum), (BANK.cap - G.bank) / dt);
+    G.bank = clamp(G.bank + (charge - feed) * dt, 0, BANK.cap); G.bankFlow = charge - feed;
+    if (G.bank >= BANK.cap - 0.5 && !G.bankFullSaid) { G.bankFullSaid = true; callout('BANK FULL', G.bankMode === 'save' ? 'Saved for the fight' : 'Ready to cover a shortfall', COL['c-repair']); tone(784, 0.2, 0.04, 'triangle'); tone(1047, 0.3, 0.04, 'triangle', 0.12); }
+    if (G.bank < BANK.cap * 0.9) G.bankFullSaid = false;
+    const scale = sum > 0 ? Math.min(1, (consoleCap + feed) / sum) : 1;
+    G.squeeze = G.bayPow > 0 && sum > consoleCap + feed + 0.5;
     let dmg = 0;
     SYS.forEach(s => {
       const st = G.sys[s.id];
@@ -640,7 +658,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       G.prog[bay.part] = Math.min(1, G.prog[bay.part] + dt * (G.bayPow / BAYDRAW) / G.D.fix);
       if (G.prog[bay.part] >= 1) { bay.done = true; tone(990, 0.15, 0.06, 'sine'); tone(1320, 0.25, 0.06, 'sine', 0.15); say(`${PART[bay.part]} repaired. Take it to the cargo lift.`); }
     }
-    const out = Math.min(consoleCap, sum) + G.bayPow; G.out = out;
+    const out = Math.min(consoleCap, sum) + G.bayPow + charge; G.out = out; // charging the bank still burns fuel
     if (G.fuelIn) G.fuel = Math.max(0, G.fuel - out * 0.0105 * dt);
     if (G.coolIn) G.cool = Math.max(0, G.cool - out * 0.0125 * dt);
 
@@ -822,9 +840,9 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   function adjust(delta) {
     if (!G || G.over || !$('#startBox').hidden) return; // allowed while paused: plan, then resume
     const st = G.sys[G.sel];
-    const free = capacity() - bayLoad() - (allocSum() - st.alloc);
+    const free = capacity() - bayLoad() + bankAvail() - (allocSum() - st.alloc);
     let v = clamp(st.alloc + delta, 0, MAXALLOC);
-    if (delta > 0 && v > free) { v = Math.max(st.alloc, Math.floor(free)); if (v === st.alloc) say(bayLoad() ? 'Reactor at full allocation (the repair bay is taking 12 MW). Take power from another system.' : 'Reactor at full allocation. Take power from another system.'); }
+    if (delta > 0 && v > free) { v = Math.max(st.alloc, Math.floor(free)); if (v === st.alloc) say(G.bankMode === 'save' && G.bank > 5 ? 'Reactor at full allocation. The bank is on SAVE; press B to let it help.' : bayLoad() ? 'Reactor at full allocation (the repair bay is taking 12 MW). Take power from another system.' : 'Reactor at full allocation. Take power from another system.'); }
     st.alloc = v; click();
   }
   function matchLoad() {
@@ -1116,7 +1134,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     c.fillText(text, X(x), Y(0) - Hh(h));
   }
   const WALL = {
-    eng(c) {
+    eng(c, now) {
       const p = wallPanel(c, 8.95, 13.55, 0.25, 2.3);
       c.fillStyle = COL.muted; c.font = `600 ${Math.max(8, ts * 0.18)}px 'Share Tech Mono', monospace`; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText('POWER BUS', p.x + p.w / 2, p.y + ts * 0.18);
@@ -1129,7 +1147,16 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
         c.fillStyle = COL.fg; c.fillRect(mx - 2, dm - 1, mw + 4, 2);
         if (st.tripped) { c.strokeStyle = COL.bad; c.lineWidth = 2; c.strokeRect(mx, mt, mw, mh); }
       });
-      wallSign(c, 'ENGINEERING', 3.5, 1.2, '#3b4754');
+      // power bank on the left of the back wall: ten cells that fill as it charges
+      const q = wallPanel(c, 0.6, 5.9, 0.3, 1.95), k = G.bank / BANK.cap, cw = (q.w - ts * 0.5) / 10;
+      c.fillStyle = COL.muted; c.font = `600 ${Math.max(8, ts * 0.18)}px 'Share Tech Mono', monospace`; c.textAlign = 'left'; c.textBaseline = 'middle';
+      c.fillText(`POWER BANK ${Math.round(k * 100)}% · ${G.bankMode.toUpperCase()}`, q.x + ts * 0.2, q.y + ts * 0.2);
+      for (let i = 0; i < 10; i++) {
+        const fx = q.x + ts * 0.25 + i * cw, fy = q.y + ts * 0.42, fh = q.h - ts * 0.62, f = clamp(k * 10 - i, 0, 1);
+        c.fillStyle = '#081016'; c.fillRect(fx, fy, cw - 3, fh);
+        c.fillStyle = G.bankFlow < -0.3 ? COL['c-repair'] : COL.good; c.globalAlpha = 0.35 + 0.65 * f; c.fillRect(fx, fy + fh * (1 - f), cw - 3, fh * f); c.globalAlpha = 1;
+      }
+      if (Math.abs(G.bankFlow) > 0.3) { const ph = (now / 300) % 1; c.fillStyle = G.bankFlow > 0 ? COL.good : COL['c-repair']; c.fillRect(q.x + ts * 0.25 + (G.bankFlow > 0 ? ph : 1 - ph) * (q.w - ts * 0.5), q.y + q.h - ts * 0.15, ts * 0.3, 3); }
     },
     hall(c) { wallSign(c, 'DECK 7 · JUNCTION', 7.5, 1.35, '#4d5a66'); },
     store(c) { wallSign(c, 'STORES', 7.5, 1.9, '#4d5a66'); },
@@ -2018,7 +2045,10 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     $('#r-coolBar').style.background = G.cool < 25 || !G.coolIn ? 'var(--bad)' : 'var(--c-shields)';
     $('#r-spares').textContent = `${G.spareFuel} rods · ${G.spareCool} cool.`;
     const free = Math.floor(cap - allocSum() - bayLoad()), need = Math.round(SYS.reduce((a, x) => a + G.sys[x.id].demand, 0) + bayLoad());
-    $('#psFree').innerHTML = `Reactor ${Math.round(cap)} MW · ship needs ${need} · <span style="color:${free <= 0 ? 'var(--bad)' : 'var(--fg)'}">free ${Math.max(0, free)} MW</span>${need > cap ? ' · <span style="color:var(--bad)">not enough to go round: choose who goes short</span>' : ''}`;
+    const bpct = Math.round(G.bank / BANK.cap * 100), flow = G.bankFlow > 0.3 ? ` <span style="color:var(--good)">+${Math.round(G.bankFlow)}</span>` : G.bankFlow < -0.3 ? ` <span style="color:var(--c-repair)">−${Math.round(-G.bankFlow)}</span>` : '';
+    const shortfall = need > cap + bankAvail();
+    $('#psFree').innerHTML = `Reactor ${Math.round(cap)} MW · bank ${bpct}%${flow} · ship needs ${need} · <span style="color:${free <= 0 ? 'var(--bad)' : 'var(--fg)'}">free ${Math.max(0, free)} MW</span>${need > cap && !shortfall ? ' · <span style="color:var(--c-repair)">bank covering the gap</span>' : shortfall ? ' · <span style="color:var(--bad)">not enough to go round: choose who goes short</span>' : ''}`;
+    const bb = $('#bankBtn'); bb.textContent = `Bank: ${G.bankMode.toUpperCase()} (B)`; bb.dataset.mode = G.bankMode;
     // deck map
     for (const id in deckEls) {
       let [note, need] = roomNote(id); const e = deckEls[id]; if (!isOpen(id)) need = false;
@@ -2099,7 +2129,8 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       shortS.length ? li('sr-bad', `Short: ${shortS.join(', ')}`) : li('sr-ok', 'Every system has what it needs'),
       ...SYS.filter(x => G.sys[x.id].tripped).map(x => li('sr-bad', `${x.name} breaker tripped (reset in Engineering)`)),
       ...over.map(x => li('sr-warn', `${x} is above its breaker limit`)),
-      G.bay.part && !G.bay.done ? li('sr-dim', `Repair bay drawing ${BAYDRAW} MW`) : ''
+      G.bay.part && !G.bay.done ? li('sr-dim', `Repair bay drawing ${BAYDRAW} MW`) : '',
+      li(G.bank < BANK.cap * 0.25 ? 'sr-warn' : 'sr-ok', `Power bank ${Math.round(G.bank / BANK.cap * 100)}% on ${G.bankMode.toUpperCase()}${G.bankFlow > 0.3 ? `, charging +${Math.round(G.bankFlow)} MW` : G.bankFlow < -0.3 ? `, feeding ${Math.round(-G.bankFlow)} MW` : ''}`)
     ].join('');
     // crew
     const crew = CREW.map(c => {
@@ -2124,7 +2155,11 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     if (crit) todo.push(`${crit.name} is critical: get to the Med bay and stabilize or treat them.`);
     if (SYS.some(x => G.sys[x.id].tripped)) todo.push('Reset the tripped breaker in Engineering.');
     if (over.length) todo.push(`Turn ${over.join(' and ')} down before the breaker trips.`);
-    if (need > cap) todo.push(`The ship needs ${need - Math.round(cap)} MW more than the reactor gives: decide who goes short (life support and shields hurt most when starved).`);
+    const fleetSoon = G.events.find(e => e.type === 'fleet' && e.eta > 0), fleetNow = G.events.find(e => e.type === 'fleet' && e.eta <= 0);
+    if (fleetSoon && G.bankMode === 'auto') todo.push('The fleet is coming: switch the bank to SAVE (B) so it is full for the fight, and leave spare power unset so it charges.');
+    if (fleetNow && G.bankMode === 'save' && G.bank > 20) todo.push('The fleet is here: switch the bank to AUTO (B) to spend the charge.');
+    if (need > cap + bankAvail()) todo.push(`The ship needs ${need - Math.round(cap + bankAvail())} MW more than the reactor${bankAvail() ? ' and bank' : ''} can give: decide who goes short (life support and shields hurt most when starved).`);
+    else if (need > cap) todo.push(`The bank is covering a ${need - Math.round(cap)} MW gap; it has about ${Math.round(G.bank / Math.max(1, need - cap))}s left at this rate.`);
     else if (shortS.length) todo.push(`There is power to spare: raise ${shortS.map(x => x.split(' ')[0]).join(', ')} (or press R on each).`);
     const foes = FX.fighters.filter(f => !f.leave).length + FX.drones.length + FX.torps.length;
     if (foes && G.man !== 'gunnery') todo.push(`${foes} target${foes > 1 ? 's' : ''} outside: taking the guns in Weapons ends the attack sooner.`);
@@ -2132,6 +2167,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     const soon = G.events.find(e => e.scan <= 0 && e.eta > 0);
     if (soon) todo.push(`${soon.name} hits in ${Math.ceil(soon.eta)}s: set its power now.`);
     if (CREW.some(c => G.crew[c.id].state === 'injured') && !crit) todo.push('Injured crew are waiting in the Med bay.');
+    if (!G.events.some(e => e.eta <= 0) && G.bank < BANK.cap * 0.8) todo.push('Quiet stretch: leave some reactor output unset so the bank charges (up to 8 MW).');
     if (G.fuel < 40 && G.fuel > 0) todo.push('Fuel is below 40%: swap the rod in a quiet moment.');
     if (G.cool < 40) todo.push('Coolant is below 40%: swap the canister in a quiet moment.');
     if (G.bay.done) todo.push('A repaired part is ready in the repair bay.'); else if (G.lift.length) todo.push('A damaged part is waiting at the cargo lift.');
@@ -2196,6 +2232,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     else if (G.man === 'gunnery' && (e.code === 'KeyE' || e.code === 'KeyF')) { e.preventDefault(); fire(); }
     else if (G.man === 'helm' && (e.code === 'KeyE' || e.code === 'KeyF')) e.preventDefault();
     else if (e.code === 'KeyX') { unman(); }
+    else if (e.code === 'KeyB') { e.preventDefault(); toggleBank(); }
     else if (e.code === 'KeyG') { e.preventDefault(); stabilize(); }
     else if ((e.code === 'KeyE' || e.code === 'KeyF') && !e.repeat) { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); use(); }
   });
@@ -2239,6 +2276,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   }
   $('#pause').addEventListener('click', togglePause);
   $('#pause2').addEventListener('click', togglePause);
+  $('#bankBtn').addEventListener('click', toggleBank);
   $('#resume').addEventListener('click', togglePause);
   function showMute() { $('#mute').textContent = muted ? 'Sound off' : 'Sound on'; $('#mute').setAttribute('aria-pressed', String(muted)); }
   try { muted = localStorage.getItem('engineRoom.muted') === '1'; } catch (e) { /* storage unavailable */ }
