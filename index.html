@@ -213,12 +213,12 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       <li><b>The deck.</b> Engineering (reactor, breakers, repair bay, cargo lift) opens onto the corridor, which leads to Storage, the Med bay, the Bridge and Weapons. Walk through a door, or click a room on the deck map and you'll walk there. Every room except the corridor now has something to do.</li>
       <li><b>Helm</b> (Bridge). Press <kbd>Space</kbd> at the helm to take it; <kbd>W</kbd>/<kbd>S</kbd> (or the mouse, or dragging on a touch screen) moves the ship up and down on the external camera, and <kbd>X</kbd> leaves. During evasive maneuvers, gravity wells and asteroid fields a course band snakes across the camera: while the ship is inside it, that alert's extra engine demand is halved, and holding it for 8 s (10 s for asteroids) ends the alert early. Asteroids that reach the hull now damage it unless shields are up, and you can steer around them. Unmanned, the autopilot just holds the centre line.</li>
       <li><b>Med bay.</b> Five crew keep the ship running: Okafor (pilot), Reyes (gunner), Lindqvist (damage control), Tanaka (sensors) and Patel (engineer's mate). Hull hits, sustained damage, thin air when life support runs short, and the fleet's waves can injure them. While someone is hurt their post suffers: engines need 3 MW more, the auto-turret aims worse, hull repairs halve, alerts give 3 s less warning, or breakers trip after 2.5 s. Patients lie in the four beds with a condition bar that falls over about a minute (faster when life support is short). Stand at a bed and press <kbd>Space</kbd> to treat; it takes 3 s per step (burns and fractures need two) and pauses if you walk away. Good life support speeds treatment. Treated crew rest for 12 s, then go back to their posts. If a patient's condition reaches zero, they are lost for the rest of the shift.</li>
-      <li><b>Gunnery</b> (Weapons room). Press <kbd>Space</kbd> at the station to take the guns: the external camera becomes your sight. Aim with the mouse (or <kbd>WASD</kbd>) and click or press <kbd>Space</kbd> to fire; tap to fire on a touch screen; <kbd>X</kbd> leaves. Shots take a moment to arrive, so lead moving targets. The turret holds 3 charges and weapons power sets how fast they refill; a damaged turret sprays its shots. Every fighter or drone you destroy lowers that alert's power demand, and clearing them all ends it early. Torpedoes damage the hull unless shot down. From the fleet's second wave you can also shoot the cruiser; destroy it and the battle ends. While nobody is at the guns the turret fires on its own, slowly and with poor aim.</li>
+      <li><b>Gunnery</b> (Weapons room). Press <kbd>Space</kbd> at the station to take the guns: the external camera becomes your sight. Aim with the mouse (or <kbd>WASD</kbd>) and click or press <kbd>Space</kbd> to fire; tap to fire on a touch screen; <kbd>X</kbd> leaves. Shots take a moment to arrive, so lead moving targets. The turret holds 3 charges and weapons power sets how fast they refill; a damaged turret sprays its shots. Every fighter or drone you destroy lowers that alert's power demand, and clearing them all ends it early. Fighter and cruiser fire damages the hull (strong shields absorb most of it), and torpedoes damage it unless shot down. From the fleet's second wave you can also shoot the cruiser; destroy it and the battle ends. While nobody is at the guns the turret fires on its own, slowly and with poor aim.</li>
       <li><b>Bridge alerts.</b> Long-range sensors pick up an unknown contact first, with a hint of what it might be. Once it is identified you get a countdown ("in 8s") before the power need hits. Use that time to plan your power and be in the right place.</li>
       <li><b>The shift.</b> The first minute is calm. Partway through, sensors pick up an enemy fleet well before it arrives, and things go quiet beforehand. Use the lull to refuel, finish repairs and set your power. The fleet attacks in three waves, each needing different power. Afterwards you get a short breather. In the last 40 seconds the jump drive spools: engines need 18 MW extra, and the drive only charges as fast as the engines are powered.</li>
       <li><b>Breakers.</b> A system can take up to 25% more than it needs (at least 4 MW extra). Above that, its breaker warns, then trips after about 3.5 seconds. When an alert ends you get 5 seconds' grace to turn the power back down (the power panel says TURN DOWN). A tripped system gets no power until you reset it at the breaker panel in Engineering.</li>
       <li><b>Listen.</b> The reactor hum rises with load and spins down if it goes offline. A buzz means a breaker is about to trip. If the air vents go quiet, life support is short of power. A sonar ping is an unknown contact; a two-tone klaxon means the hull is below 40%. The jump drive whines louder as it nears full charge.</li>
-      <li><b>Reactor.</b> Total allocation can't exceed reactor output. Low coolant cuts output; an empty fuel rod shuts it down.</li>
+      <li><b>Reactor.</b> Output is tight (80 MW on Cadet, 66 on Engineer, 65 on Chief), so big alerts force you to choose who goes short. Every station helps: kills, a held course and healthy crew all cut what the ship needs. Total allocation can't exceed reactor output. Low coolant cuts output; an empty fuel rod shuts it down.</li>
       <li><b>Refuelling.</b> Fresh fuel rods and coolant canisters are in Storage. When the rod is below 40%, bring a fresh one to the fuel port (left side of the reactor) and swap it. The reactor re-primes for a few seconds with no output, so pick a quiet moment. The spent rod is left on the port tray; take it to the disposal chute in Storage before your next swap. Coolant works the same way on the right side, and output drops to 45% while it re-primes.</li>
       <li><b>Repair</b> needs power whenever the hull is damaged. Powered repair slowly restores the hull.</li>
       <li><b>Damaged parts.</b> Alerts can knock out a shield emitter, the turret or a thruster, more likely if that system was short of power during the alert. Only 65% of a damaged system's power gets through, so it can't fully meet a big alert. The bridge sends the part down the <b>cargo lift</b> (Engineering, right wall, top).</li>
@@ -285,9 +285,9 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   const SPOOL = 40, QUIET = 45, BREATHER = 30; // seconds: jump spool at the end, hush before the fleet, rest after it
   // scan: seconds as an unknown contact; warn: countdown once identified; brk: base chance a part breaks; fix: seconds to repair at full bay power
   const DIFF = [
-    { cap: 100, gap: [30, 40], dmg: 0.5, maxEv: 1, time: 270, scan: 9, warn: 10, brk: 0.3, fix: 16, crisis: 0.75, die: 90 },
-    { cap: 90, gap: [24, 32], dmg: 0.75, maxEv: 2, time: 300, scan: 8, warn: 8, brk: 0.4, fix: 20, crisis: 0.9, die: 70 },
-    { cap: 80, gap: [18, 26], dmg: 1, maxEv: 2, time: 330, scan: 6, warn: 6, brk: 0.5, fix: 24, crisis: 1, die: 55 }
+    { cap: 80, gap: [30, 40], dmg: 0.5, maxEv: 1, time: 270, scan: 9, warn: 10, brk: 0.3, fix: 16, crisis: 0.75, die: 90 },
+    { cap: 66, gap: [24, 32], dmg: 0.85, maxEv: 2, time: 300, scan: 8, warn: 8, brk: 0.4, fix: 20, crisis: 0.9, die: 70 },
+    { cap: 65, gap: [18, 26], dmg: 1, maxEv: 2, time: 330, scan: 6, warn: 6, brk: 0.5, fix: 24, crisis: 1, die: 55 }
   ];
 
   // ---------- deck ----------
@@ -1392,7 +1392,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       if (FX.nextShot <= 0) {
         FX.nextShot = rnd(0.5, 1.1) * 3 / Math.max(3, shooters.length);
         const fp = fighterPos(shooters[Math.floor(Math.random() * shooters.length)], g);
-        FX.bolts.push({ x: fp.x, y: fp.y, tx: g.cx + rnd(-0.2, 0.2) * g.L, ty: g.cy + rnd(-0.5, 0.5) * g.hh, t: 0, dur: 0.45, col: COL.bad, enemy: true });
+        FX.bolts.push({ x: fp.x, y: fp.y, tx: g.cx + rnd(-0.2, 0.2) * g.L, ty: g.cy + rnd(-0.5, 0.5) * g.hh, t: 0, dur: 0.45, col: COL.bad, enemy: true, dmg: 0.5 });
       }
     }
     // the turret fires on its own when nobody is at the guns: slowly, and it often misses
@@ -1411,7 +1411,8 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       b.t += dt;
       if (b.t >= b.dur && !b.done) {
         b.done = true;
-        if (b.enemy) impact(g, { x: b.x, y: b.y }, sh);
+        // enemy fire hurts the hull; strong shields absorb most of it
+        if (b.enemy) { impact(g, { x: b.x, y: b.y }, sh); if (!G.over && b.dmg) G.hull -= b.dmg * G.D.dmg * (sh ? 0.3 : 1); }
         else if (b.shot) resolveShot(b.tx, b.ty, g);
         else if (b.auto) damage(b.auto, g); else spark(b.tx, b.ty, COL['c-weapons'], 4, 60);
       }
@@ -1435,7 +1436,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     const fleet = G.events.find(e => e.type === 'fleet' && e.eta <= 0);
     if (fleet && fleet.wave >= 1 && fleet.cruHp > 0 && !G.over) {
       FX.nextBig = (FX.nextBig || 0) - dt;
-      if (FX.nextBig <= 0) { FX.nextBig = rnd(1.2, 2); const cp = cruiserPos(FX.cru); FX.bolts.push({ x: cp.x - cp.s * 0.6, y: cp.y, tx: g.cx + rnd(-0.1, 0.25) * g.L, ty: g.cy + rnd(-0.4, 0.4) * g.hh, t: 0, dur: 0.6, col: '#ff3b30', enemy: true }); tone(120, 0.4, 0.04, 'sawtooth'); }
+      if (FX.nextBig <= 0) { FX.nextBig = rnd(1.2, 2); const cp = cruiserPos(FX.cru); FX.bolts.push({ x: cp.x - cp.s * 0.6, y: cp.y, tx: g.cx + rnd(-0.1, 0.25) * g.L, ty: g.cy + rnd(-0.4, 0.4) * g.hh, t: 0, dur: 0.6, col: '#ff3b30', enemy: true, dmg: 1.8 }); tone(120, 0.4, 0.04, 'sawtooth'); }
     }
     // torpedoes: they hurt the hull unless shot down
     if (active('torpedo') && !G.over) {
@@ -1903,22 +1904,22 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     if (cardKey !== lastStation) { lastStation = cardKey; buildStationCard(sig ? s : null); }
     if (s && s.type === 'bed') {
       const p = patientIn(s.bed), m = p && G.crew[p.id];
-      $('#stationCard .state').textContent = !p ? 'Empty bed.' : m.state === 'recovering' ? `${p.name} (${p.role.toLowerCase()}) resting. Back on duty in ${Math.ceil(m.rec)}s.`
+      cardState().textContent = !p ? 'Empty bed.' : m.state === 'recovering' ? `${p.name} (${p.role.toLowerCase()}) resting. Back on duty in ${Math.ceil(m.rec)}s.`
         : `${p.name} (${p.role.toLowerCase()}) · ${INJ[m.inj].name.toLowerCase()} · condition ${Math.max(0, Math.round(m.cond))}% · treatment ${Math.floor(m.done / m.need * 100)}% of ${m.need}s${G.treat === p.id ? ' · treating now' : ''}. While hurt: ${p.down}.`;
     } else if (s && s.type === 'medcon') {
-      $('#stationCard .state').innerHTML = CREW.map(c => { const m = G.crew[c.id]; return `${c.name}, ${c.role.toLowerCase()}: <b>${m.state === 'ok' ? 'on duty' : m.state === 'injured' ? `injured (${Math.max(0, Math.round(m.cond))}%)` : m.state}</b>`; }).join('<br>');
+      cardState().innerHTML = CREW.map(c => { const m = G.crew[c.id]; return `${c.name}, ${c.role.toLowerCase()}: <b>${m.state === 'ok' ? 'on duty' : m.state === 'injured' ? `injured (${Math.max(0, Math.round(m.cond))}%)` : m.state}</b>`; }).join('<br>');
     } else if (s && s.type === 'helm') {
       const e = G.courseEv;
-      $('#stationCard .state').textContent = e ? `${e.name}: ${Math.round((e.helm || 0) / COURSE[e.type] * 100)}% of the course held. In the band, its engine demand is halved.`
+      cardState().textContent = e ? `${e.name}: ${Math.round((e.helm || 0) / COURSE[e.type] * 100)}% of the course held. In the band, its engine demand is halved.`
         : 'No maneuver needed right now. Evasive maneuvers, gravity wells and asteroid fields show a course band to fly.';
     } else if (s && s.type === 'gunnery') {
       const w = G.sys.weapons, rate = w.tripped || w.delivered < 0.5 ? 0 : clamp(ratio('weapons'), 0, 1.2);
-      $('#stationCard .state').textContent = `Charges ${Math.floor(G.gun.charge)}/3 · recharging at ${Math.round(rate * 100)}% (weapons power)${w.damaged ? ' · turret damaged: shots spray' : ''}.`;
-    } else if (s && s.type === 'post') $('#stationCard .state').textContent = `${SYS.find(x => x.id === s.sys).name}: ${Math.round(G.sys[s.sys].delivered)} of ${Math.round(G.sys[s.sys].demand)} MW.`;
-    else if (sig === 'engbay') $('#stationCard .state').textContent = bayStatus();
+      cardState().textContent = `Charges ${Math.floor(G.gun.charge)}/3 · recharging at ${Math.round(rate * 100)}% (weapons power)${w.damaged ? ' · turret damaged: shots spray' : ''}.`;
+    } else if (s && s.type === 'post') cardState().textContent = `${SYS.find(x => x.id === s.sys).name}: ${Math.round(G.sys[s.sys].delivered)} of ${Math.round(G.sys[s.sys].demand)} MW.`;
+    else if (sig === 'engbay') cardState().textContent = bayStatus();
     else if (sig === 'englift') {
       const h = G.p.hold;
-      $('#stationCard .state').textContent = h && h.startsWith('fixed_') ? `Send the repaired ${PART[h.slice(6)].toLowerCase()} up to install it.`
+      cardState().textContent = h && h.startsWith('fixed_') ? `Send the repaired ${PART[h.slice(6)].toLowerCase()} up to install it.`
         : G.lift.length ? 'Waiting: ' + G.lift.map(id => PART[id].toLowerCase()).join(', ') + '.' : 'No parts waiting.';
     }
     $('#r-bay').textContent = G.bay.part && !G.bay.done ? `${Math.round(G.bayPow)} MW` : G.bay.done ? 'Ready' : 'Idle';
@@ -1948,6 +1949,8 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     $('#prompt').textContent = pr;
     sc.style.cursor = G.man === 'gunnery' ? 'crosshair' : G.man === 'helm' ? 'ns-resize' : 'default';
   }
+  // the station card's status line; a detached stand-in when the card has none (e.g. once the shift is over)
+  const cardState = () => $('#stationCard .state') || document.createElement('div');
   function buildStationCard(s) {
     const card = $('#stationCard');
     card.innerHTML = '';
