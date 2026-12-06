@@ -166,7 +166,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       <h1>Engine Room</h1>
     </div>
     <div class="hdr-right">
-      <button class="btn" id="pause">Pause (P)</button>
+      <button class="btn" id="pause">Pause (Space)</button>
       <button class="btn" id="mute" aria-pressed="false">Sound on</button>
     </div>
   </header>
@@ -185,7 +185,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
         <h2>Chief engineer, report</h2>
         <p>The bridge is charging the jump drive. Keep every system powered until it is ready. Your engine room is on the left; the ship is on the right.</p>
         <ul>
-          <li>Set each system's power from the power strip under the views, wherever you are: <kbd>1</kbd>–<kbd>5</kbd> picks a system, <kbd>Q</kbd>/<kbd>E</kbd> lowers or raises it, <kbd>R</kbd> matches the load.</li>
+          <li>Set each system's power from the power strip under the views, wherever you are: <kbd>1</kbd>–<kbd>5</kbd> picks a system, <kbd>Z</kbd>/<kbd>C</kbd> lowers or raises it, <kbd>R</kbd> matches the load.</li>
           <li>Too much power for a few seconds trips its breaker. Reset it at the breaker panel in Engineering.</li>
           <li>Too little power and the ship takes damage. Watch the ship to see it happen.</li>
           <li>Fresh fuel rods and coolant are in Storage, across the corridor. Swap them at the reactor before they run dry.</li>
@@ -203,20 +203,20 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
         </div>
         <p class="hint" id="diffNote"></p>
         <button class="btn primary" id="start">Start shift</button>
-        <p class="hint">Move with <kbd>WASD</kbd> or arrows, click where to go, or pick a room on the deck map. <kbd>Space</kbd> uses a station. <kbd>P</kbd> pauses with a situation report (you can still change power while paused).</p>
+        <p class="hint">Move with <kbd>WASD</kbd> or arrows, click where to go, or pick a room on the deck map. <kbd>E</kbd> uses a station. <kbd>Space</kbd> pauses with a situation report (you can still change power while paused).</p>
       </div>
     </div>
     <div class="overlay" id="endBox" hidden><div class="panel" id="endPanel"></div></div>
     <div class="overlay sitrep" id="pauseBox" hidden>
       <div class="panel">
-        <div class="sr-top"><h2>Paused · situation report</h2><button class="btn primary" id="resume">Resume (P)</button></div>
+        <div class="sr-top"><h2>Paused · situation report</h2><button class="btn primary" id="resume">Resume (Space)</button></div>
         <p class="hint">Time is stopped. You can still set power on the strip below; the new settings take effect when you resume.</p>
         <div id="sitrep"></div>
       </div>
     </div>
   </section>
   <div class="pstrip" id="pstrip" aria-label="Power distribution">
-    <div class="ps-head"><button class="btn ps-pause" id="pause2" aria-label="Pause and see a situation report">❚❚ Pause (P)</button><b>Power</b><span id="psFree"></span><span class="hint"><kbd>1</kbd>–<kbd>5</kbd> pick · <kbd>Q</kbd>/<kbd>E</kbd> adjust · <kbd>R</kbd> match</span></div>
+    <div class="ps-head"><button class="btn ps-pause" id="pause2" aria-label="Pause and see a situation report">❚❚ Pause (Space)</button><b>Power</b><span id="psFree"></span><span class="hint"><kbd>1</kbd>–<kbd>5</kbd> pick · <kbd>Z</kbd>/<kbd>C</kbd> adjust · <kbd>R</kbd> match</span></div>
     <div class="ps-row" id="systems"></div>
   </div>
   <div class="prompt" id="prompt" role="status" aria-live="polite"></div>
@@ -247,18 +247,18 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   <details>
     <summary>Engineer's manual</summary>
     <ul>
-      <li><b>Power strip</b> (under the two views). Set power for Shields, Weapons, Life support, Engines and Repair from anywhere on the ship: use each system's − / + buttons, or pick one (click it or press <kbd>1</kbd>–<kbd>5</kbd>) and press <kbd>Q</kbd>/<kbd>E</kbd>; <kbd>R</kbd> or clicking a selected system matches its load. The bar is what the system gets, the white mark is what it needs, and "max" is the most it can take before the breaker starts to trip. The header shows when the ship needs more than the reactor gives.</li>
+      <li><b>Power strip</b> (under the two views). Set power for Shields, Weapons, Life support, Engines and Repair from anywhere on the ship: use each system's − / + buttons, or pick one (click it or press <kbd>1</kbd>–<kbd>5</kbd>) and press <kbd>Z</kbd> (lower) / <kbd>C</kbd> (raise); <kbd>R</kbd> or clicking a selected system matches its load. The bar is what the system gets, the white mark is what it needs, and "max" is the most it can take before the breaker starts to trip. The header shows when the ship needs more than the reactor gives.</li>
       <li><b>The deck.</b> Engineering (reactor, breakers, repair bay, cargo lift) opens onto the corridor, which leads to Storage, the Med bay, the Bridge and Weapons. Walk through a door, or click a room on the deck map and you'll walk there. Every room except the corridor now has something to do.</li>
-      <li><b>Helm</b> (Bridge). Press <kbd>Space</kbd> at the helm to take it; <kbd>W</kbd>/<kbd>S</kbd> (or the mouse, or dragging on a touch screen) moves the ship up and down on the external camera, and <kbd>X</kbd> leaves. During evasive maneuvers, gravity wells and asteroid fields a course band snakes across the camera: while the ship is inside it, that alert's extra engine demand is halved, and holding it for 8 s (10 s for asteroids) ends the alert early. Asteroids that reach the hull now damage it unless shields are up, and you can steer around them. Unmanned, the autopilot just holds the centre line.</li>
-      <li><b>Med bay.</b> Five crew keep the ship running: Okafor (pilot), Reyes (gunner), Lindqvist (damage control), Tanaka (sensors) and Patel (engineer's mate). Hull hits, sustained damage, thin air when life support runs short, and the fleet's waves can injure them. While someone is hurt their post suffers: engines need 3 MW more, the auto-turret aims worse, hull repairs halve, alerts give 3 s less warning, or breakers trip after 2.5 s. Patients lie in the four beds with a condition bar that falls over about a minute (faster when life support is short). Injuries often come several at once: a hull breach or a fleet wave hurts two crew together. At a bed you can <b>stabilize</b> a patient (<kbd>G</kbd>, instant, once per patient: their decline freezes for 30 s but they stay out of action) or <b>treat</b> them (<kbd>Space</kbd>), which takes time but returns them to duty. Stabilize the worst, then treat whoever's post you need most. Press <kbd>Space</kbd> at a bed to treat; it takes 3 s per step (burns and fractures need two) and pauses if you walk away. Good life support speeds treatment. Treated crew rest for 12 s, then go back to their posts. If a patient's condition reaches zero, they are lost for the rest of the shift.</li>
-      <li><b>Gunnery</b> (Weapons room). Press <kbd>Space</kbd> at the station to take the guns: the external camera becomes your sight. Aim with the mouse (or <kbd>WASD</kbd>) and click or press <kbd>Space</kbd> to fire; tap to fire on a touch screen; <kbd>X</kbd> leaves. Shots take a moment to arrive, so lead moving targets. The turret holds 3 charges and weapons power sets how fast they refill; a damaged turret sprays its shots. Every fighter or drone you destroy lowers that alert's power demand, and clearing them all ends it early. Fighter and cruiser fire damages the hull (strong shields absorb most of it), and torpedoes damage it unless shot down. From the fleet's second wave you can also shoot the cruiser; destroy it and the battle ends. While nobody is at the guns the turret fires on its own, slowly and with poor aim.</li>
+      <li><b>Helm</b> (Bridge). Press <kbd>E</kbd> at the helm to take it; <kbd>W</kbd>/<kbd>S</kbd> (or the mouse, or dragging on a touch screen) moves the ship up and down on the external camera, and <kbd>X</kbd> leaves. During evasive maneuvers, gravity wells and asteroid fields a course band snakes across the camera: while the ship is inside it, that alert's extra engine demand is halved, and holding it for 8 s (10 s for asteroids) ends the alert early. Asteroids that reach the hull now damage it unless shields are up, and you can steer around them. Unmanned, the autopilot just holds the centre line.</li>
+      <li><b>Med bay.</b> Five crew keep the ship running: Okafor (pilot), Reyes (gunner), Lindqvist (damage control), Tanaka (sensors) and Patel (engineer's mate). Hull hits, sustained damage, thin air when life support runs short, and the fleet's waves can injure them. While someone is hurt their post suffers: engines need 3 MW more, the auto-turret aims worse, hull repairs halve, alerts give 3 s less warning, or breakers trip after 2.5 s. Patients lie in the four beds with a condition bar that falls over about a minute (faster when life support is short). Injuries often come several at once: a hull breach or a fleet wave hurts two crew together. At a bed you can <b>stabilize</b> a patient (<kbd>G</kbd>, instant, once per patient: their decline freezes for 30 s but they stay out of action) or <b>treat</b> them (<kbd>E</kbd>), which takes time but returns them to duty. Stabilize the worst, then treat whoever's post you need most. Press <kbd>E</kbd> at a bed to treat; it takes 3 s per step (burns and fractures need two) and pauses if you walk away. Good life support speeds treatment. Treated crew rest for 12 s, then go back to their posts. If a patient's condition reaches zero, they are lost for the rest of the shift.</li>
+      <li><b>Gunnery</b> (Weapons room). Press <kbd>E</kbd> at the station to take the guns: the external camera becomes your sight. Aim with the mouse (or <kbd>WASD</kbd>) and click or press <kbd>E</kbd> to fire; tap to fire on a touch screen; <kbd>X</kbd> leaves. Shots take a moment to arrive, so lead moving targets. The turret holds 3 charges and weapons power sets how fast they refill; a damaged turret sprays its shots. Every fighter or drone you destroy lowers that alert's power demand, and clearing them all ends it early. Fighter and cruiser fire damages the hull (strong shields absorb most of it), and torpedoes damage it unless shot down. From the fleet's second wave you can also shoot the cruiser; destroy it and the battle ends. While nobody is at the guns the turret fires on its own, slowly and with poor aim.</li>
       <li><b>Bridge alerts.</b> Long-range sensors pick up an unknown contact first, with a hint of what it might be. Once it is identified you get a countdown ("in 8s") before the power need hits. Use that time to plan your power and be in the right place.</li>
       <li><b>The shift.</b> The first minute is calm. Partway through, sensors pick up an enemy fleet well before it arrives, and things go quiet beforehand. Use the lull to refuel, finish repairs and set your power. The fleet attacks in three waves, each needing different power. Afterwards you get a short breather. In the last 40 seconds the jump drive spools: engines need 18 MW extra, and the drive only charges as fast as the engines are powered.</li>
       <li><b>Breakers.</b> A system can take up to 25% more than it needs (at least 4 MW extra). Above that, its breaker warns, then trips after about 3.5 seconds. When an alert ends you get 5 seconds' grace to turn the power back down (the power panel says TURN DOWN). A tripped system gets no power until you reset it at the breaker panel in Engineering.</li>
       <li><b>Listen.</b> The reactor hum rises with load and spins down if it goes offline. A buzz means a breaker is about to trip. If the air vents go quiet, life support is short of power. A sonar ping is an unknown contact; a two-tone klaxon means the hull is below 40%. The jump drive whines louder as it nears full charge.</li>
       <li><b>Reactor.</b> Output is tight (80 MW on Cadet, 66 on Engineer, 65 on Chief), so big alerts force you to choose who goes short. Every station helps: kills, a held course and healthy crew all cut what the ship needs. Total allocation can't exceed reactor output. Low coolant cuts output; an empty fuel rod shuts it down.</li>
       <li><b>Refuelling.</b> Fresh fuel rods and coolant canisters are in Storage. When the rod is below 40%, bring a fresh one to the fuel port (left side of the reactor) and swap it. The spent rod is ejected automatically, and the reactor re-primes for a few seconds with no output, so pick a quiet moment. Coolant works the same way on the right side, and output drops to 45% while it re-primes.</li>
-      <li><b>Pause</b> (<kbd>P</kbd>, <kbd>Esc</kbd> or the Pause buttons) stops time and shows a situation report: threats and their countdowns, power needed against what the reactor gives, which systems are short, injured crew, the ship's state, and a short list of what to do next. You can still change power on the strip while paused, so you can plan, set up, then resume.</li>
+      <li><b>Pause</b> (<kbd>Space</kbd>, also <kbd>P</kbd>, <kbd>Esc</kbd> or the Pause buttons) stops time and shows a situation report: threats and their countdowns, power needed against what the reactor gives, which systems are short, injured crew, the ship's state, and a short list of what to do next. You can still change power on the strip while paused, so you can plan, set up, then resume.</li>
       <li><b>Grading.</b> At the end of a shift you get a score out of 100: hull left (40), crew kept (25), kills and maneuvers flown (15), discipline, meaning few breaker trips and little time short of power (10), and 10 for destroying the cruiser. 90+ is S, 75 A, 60 B, 45 C, below that D; losing the ship is F. Your best per difficulty is kept on the start screen.</li>
       <li><b>Cadet</b> keeps the Bridge and Med bay sealed (no course flying, no injuries) so you can learn power, refuelling, repairs and the guns first. Engineer and Chief open the whole deck.</li>
       <li><b>Repair</b> needs power whenever the hull is damaged. Powered repair slowly restores the hull.</li>
@@ -422,7 +422,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     };
     resetFX(); $('#roomTag').textContent = ROOMS.eng.name; lastStation = undefined;
     $('#startBox').hidden = true; $('#endBox').hidden = true;
-    paused = false; $('#pause').textContent = 'Pause (P)'; $('#pause2').textContent = '❚❚ Pause (P)'; $('#pauseBox').hidden = true;
+    paused = false; $('#pause').textContent = 'Pause (Space)'; $('#pause2').textContent = '❚❚ Pause (Space)'; $('#pauseBox').hidden = true;
   }
 
   // ---------- sound ----------
@@ -1641,7 +1641,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     G.man = which; G.p.path = null; G.p.dest = null; click();
     if (which === 'helm') { G.helmT = G.helmY; say('At the helm. Steer with W/S or the mouse on the external camera; keep inside the course band. X to leave.'); return; }
     if (!G.aim) G.aim = { x: SW * 0.75, y: SH * 0.45 };
-    say('At the guns. Aim on the external camera; click or Space to fire, X to leave.');
+    say('At the guns. Aim on the external camera; click or E to fire, X to leave.');
   }
   function unman() { if (G && G.man) { say(G.man === 'helm' ? 'Left the helm. Autopilot has the ship.' : 'Left the gunnery station. The turret is back on automatic.'); G.man = null; } }
 
@@ -1799,7 +1799,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     const [ph, pc] = phase();
     c.textAlign = 'left'; c.textBaseline = 'top'; c.fillStyle = pc; c.fillText(ph, pad, pad + 18);
     c.fillStyle = G.man === 'gunnery' ? '#ffd28a' : COL.muted;
-    c.fillText(G.man === 'gunnery' ? 'GUNNERY: MANUAL · CLICK/SPACE FIRE · X LEAVE' : G.man === 'helm' ? 'HELM: MANUAL · W/S OR MOUSE TO STEER · X LEAVE' : 'HELM: AUTOPILOT · TURRET: AUTO', pad, pad + 36);
+    c.fillText(G.man === 'gunnery' ? 'GUNNERY: MANUAL · CLICK/E FIRE · X LEAVE' : G.man === 'helm' ? 'HELM: MANUAL · W/S OR MOUSE TO STEER · X LEAVE' : 'HELM: AUTOPILOT · TURRET: AUTO', pad, pad + 36);
     if (G.man === 'helm' && G.courseEv) {
       const k = clamp((G.courseEv.helm || 0) / COURSE[G.courseEv.type], 0, 1);
       c.fillStyle = 'rgba(255,255,255,.1)'; c.fillRect(pad, pad + 56, 160, 6); c.fillStyle = G.inBand ? COL.good : COL['c-engines']; c.fillRect(pad, pad + 56, 160 * k, 6);
@@ -2070,7 +2070,7 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
       else if (G.lift.length) pr = `Damaged ${PART[G.lift[0]].toLowerCase()} waiting at the cargo lift in Engineering.`;
       else if (G.p.hold === 'freshFuel' || G.p.hold === 'freshCool') pr = `Carrying fresh ${G.p.hold === 'freshFuel' ? 'fuel' : 'coolant'}. Swap it at the reactor in Engineering.`;
       else if (G.man === 'helm') pr = G.courseEv ? (G.inBand ? 'On course. Hold it.' : 'Off course: steer back into the band.') : 'At the helm. Nothing to fly around right now; X to leave.';
-      else if (G.man === 'gunnery') pr = G.gun.charge < 1 ? 'Recharging. More weapons power means faster shots.' : 'At the guns: aim on the external camera, click or Space to fire, X to leave.';
+      else if (G.man === 'gunnery') pr = G.gun.charge < 1 ? 'Recharging. More weapons power means faster shots.' : 'At the guns: aim on the external camera, click or E to fire, X to leave.';
       else if (CREW.some(c => G.crew[c.id].state === 'injured')) pr = `${CREW.find(c => G.crew[c.id].state === 'injured').name} is injured and waiting in the Med bay.`;
     }
     $('#prompt').textContent = pr;
@@ -2153,11 +2153,11 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
     const t = document.createElement('div'); t.className = 'title'; t.textContent = s.label; card.append(t);
     const labels = { breaker: 'Reset tripped breakers', fuelport: 'Use fuel port', coolport: 'Use coolant port', fuelrack: 'Take or return a rod', coolrack: 'Take or return coolant', bay: 'Use repair bay', lift: 'Use cargo lift', post: 'Check station', medcon: 'Read roster', bed: G && G.treat ? 'Stop treating' : 'Treat patient', gunnery: G && G.man ? 'Leave the guns (X)' : 'Take the guns', helm: G && G.man ? 'Leave the helm (X)' : 'Take the helm' };
     const b = document.createElement('button'); b.className = 'btn'; b.textContent = labels[s.type]; b.addEventListener('click', use);
-    const h = document.createElement('div'); h.className = 'hint'; h.innerHTML = 'or press <kbd>Space</kbd>';
+    const h = document.createElement('div'); h.className = 'hint'; h.innerHTML = 'or press <kbd>E</kbd>';
     card.append(b, h);
     if (s.type === 'bed') {
       const sb = document.createElement('button'); sb.className = 'btn'; sb.id = 'stabBtn'; sb.textContent = 'Stabilize (G): freeze for 30 s';
-      sb.addEventListener('click', stabilize); h.innerHTML = 'Treat: <kbd>Space</kbd> · Stabilize: <kbd>G</kbd> (once per patient)'; card.insertBefore(sb, h);
+      sb.addEventListener('click', stabilize); h.innerHTML = 'Treat: <kbd>E</kbd> · Stabilize: <kbd>G</kbd> (once per patient)'; card.insertBefore(sb, h);
     }
     if (['bay', 'lift', 'post', 'gunnery', 'helm', 'bed', 'medcon'].includes(s.type)) { const st = document.createElement('div'); st.className = 'state hint'; card.append(st); }
   }
@@ -2184,19 +2184,20 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   document.addEventListener('keydown', e => {
     if (e.code === 'Enter' && !$('#startBox').hidden) { e.preventDefault(); newGame(); return; }
     if (!G || G.over) return;
-    if (e.code === 'KeyP' || e.code === 'Escape') { togglePause(); return; }
     if (!$('#startBox').hidden) return;
+    // Space pauses (P and Esc too); E interacts
+    if (e.code === 'Space' || e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); if (!e.repeat) { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); togglePause(); } return; }
     if (DIRS[e.code]) { keys.add(DIRS[e.code]); e.preventDefault(); return; }
     const n = /^(Digit|Numpad)([1-5])$/.exec(e.code);
     if (n) { select(SYS[Number(n[2]) - 1].id); e.preventDefault(); return; }
-    if (e.code === 'KeyQ' || e.code === 'Minus') { adjust(-1); e.preventDefault(); }
-    else if (e.code === 'KeyE' || e.code === 'Equal') { adjust(1); e.preventDefault(); }
+    if (e.code === 'KeyZ' || e.code === 'Minus') { adjust(-1); e.preventDefault(); }
+    else if (e.code === 'KeyC' || e.code === 'Equal') { adjust(1); e.preventDefault(); }
     else if (e.code === 'KeyR') { matchLoad(); e.preventDefault(); }
-    else if (G.man === 'gunnery' && (e.code === 'Space' || e.code === 'KeyF')) { e.preventDefault(); fire(); }
-    else if (G.man === 'helm' && (e.code === 'Space' || e.code === 'KeyF')) e.preventDefault();
+    else if (G.man === 'gunnery' && (e.code === 'KeyE' || e.code === 'KeyF')) { e.preventDefault(); fire(); }
+    else if (G.man === 'helm' && (e.code === 'KeyE' || e.code === 'KeyF')) e.preventDefault();
     else if (e.code === 'KeyX') { unman(); }
     else if (e.code === 'KeyG') { e.preventDefault(); stabilize(); }
-    else if ((e.code === 'Space' || e.code === 'KeyF') && !e.repeat) { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); use(); }
+    else if ((e.code === 'KeyE' || e.code === 'KeyF') && !e.repeat) { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); use(); }
   });
   document.addEventListener('keyup', e => { if (DIRS[e.code]) keys.delete(DIRS[e.code]); });
   window.addEventListener('blur', () => keys.clear());
@@ -2231,9 +2232,9 @@ details ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction:
   });
   function togglePause() {
     if (!G || G.over || !$('#startBox').hidden) return;
-    paused = !paused; $('#pause').textContent = paused ? 'Resume (P)' : 'Pause (P)'; $('#pause2').textContent = paused ? '▶ Resume (P)' : '❚❚ Pause (P)';
+    paused = !paused; $('#pause').textContent = paused ? 'Resume (Space)' : 'Pause (Space)'; $('#pause2').textContent = paused ? '▶ Resume (Space)' : '❚❚ Pause (Space)';
     $('#pauseBox').hidden = !paused; keys.clear();
-    if (paused) { sitrep(); msg = 'Paused. Change power if you like, then press P to resume.'; msgT = 1; } else msgT = 0;
+    if (paused) { sitrep(); msg = 'Paused. Change power if you like, then press Space to resume.'; msgT = 1; } else msgT = 0;
     if (ac) (paused ? ac.suspend() : ac.resume()).catch(() => {});
   }
   $('#pause').addEventListener('click', togglePause);
